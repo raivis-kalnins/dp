@@ -264,7 +264,7 @@ function dp_loc_render_page(array $cms,array $source,string $lang,?array $loc): 
 <section class="dp-section dp-specialists"><div class="dp-section-head"><p class="dp-eyebrow">DIGITALPULSE</p><h2><?= dp_loc_escape($locale['specialists']) ?></h2></div><div class="dp-service-grid">
 <?php foreach([['✦','plugins','pluginsText'],['↗','apps','appsText'],['◇','ecommerce','ecommerceText']] as [$icon,$key,$textKey]): ?>
 <article class="dp-service"><span class="dp-service-icon" aria-hidden="true"><?= dp_loc_escape($icon) ?></span><h3><?= dp_loc_escape($locale[$key]) ?></h3><p><?= dp_loc_escape($locale[$textKey]) ?></p></article>
-<?php endforeach; ?></div></section>
+<?php endforeach; ?></div><p><a lang="en" hreflang="en" href="<?= dp_loc_escape(dp_seo_path()) ?>">Explore DigitalPulse development services (English)</a></p></section>
 <section class="dp-section dp-delivery"><div class="dp-delivery-copy"><p class="dp-eyebrow"><?= dp_loc_escape($locale['quality']) ?></p><h2><?= dp_loc_escape($locale['deliver']) ?></h2><ol class="dp-checks"><li><?= dp_loc_escape($locale['d1']) ?></li><li><?= dp_loc_escape($locale['d2']) ?></li><li><?= dp_loc_escape($locale['d3']) ?></li></ol></div>
 <div class="dp-tech-window" role="img" aria-label="WordPress, React and WooCommerce workflow illustration"><div class="dp-window-bar"><i></i><i></i><i></i><span>DigitalPulse / engineering</span></div><div class="dp-window-content"><div class="dp-chip">WORDPRESS + ACF</div><div class="dp-chip">PHP + REACT</div><div class="dp-chip">WOOCOMMERCE</div><div class="dp-code"><span>01 &nbsp; architecture → simplicity</span><span>02 &nbsp; speed → accessibility</span><span>03 &nbsp; testing → confidence</span></div></div></div></section>
 <section class="dp-section dp-faq"><div class="dp-section-head"><h2><?= dp_loc_escape($locale['faq']) ?></h2></div><div class="dp-faq-list"><details><summary><?= dp_loc_escape(dp_loc_format($locale['faq1'],['location'=>$hub?'your market':$name])) ?></summary><p><?= dp_loc_escape($locale['fa1']) ?></p></details><details><summary><?= dp_loc_escape($locale['faq2']) ?></summary><p><?= dp_loc_escape($locale['fa2']) ?></p></details></div></section>
@@ -281,46 +281,45 @@ function dp_loc_render_page(array $cms,array $source,string $lang,?array $loc): 
 function dp_loc_sitemap(array $cms,array $source): void {
     header('Content-Type: application/xml; charset=utf-8');
     header('Cache-Control: public, max-age=3600');
-    $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_XML1 | ENT_COMPAT,'UTF-8');
-    $langs=array_keys($source['languages']);
-    $last=gmdate('Y-m-d',max((int)@filemtime(__DIR__.'/locations-data.json'),(int)@filemtime(DATA_FILE)));
-    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
-    $emit=static function(array $urls,string $modified) use($escape):void {
-        foreach($urls as $language=>$url) {
-            echo '<url><loc>'.$escape($url).'</loc><lastmod>'.$escape($modified).'</lastmod>';
-            foreach($urls as $alt=>$altUrl)echo '<xhtml:link rel="alternate" hreflang="'.$escape($alt).'" href="'.$escape($altUrl).'" />';
-            echo '<xhtml:link rel="alternate" hreflang="x-default" href="'.$escape($urls['en']??reset($urls)).'" />';
+    $escape=static fn($value)=>htmlspecialchars((string)$value,ENT_XML1|ENT_QUOTES,'UTF-8');
+    $base=rtrim(cms_base_url($cms),'/');$default=strtolower((string)($cms['settings']['defaultLang']??'en'));
+    $langs=array_values(array_intersect(array_keys($source['languages']??[]),cms_language_codes($cms)));
+    echo '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'."\n";
+    $seen=[];
+    $emit=static function(array $urls)use($escape,$default,&$seen):void{
+        foreach($urls as $language=>$url){
+            if(isset($seen[$url]))continue;$seen[$url]=true;
+            echo '<url><loc>'.$escape($url).'</loc>';
+            if(count($urls)>1){
+                foreach($urls as $alt=>$altUrl)echo '<xhtml:link rel="alternate" hreflang="'.$escape($alt).'" href="'.$escape($altUrl).'" />';
+                if(isset($urls[$default]))echo '<xhtml:link rel="alternate" hreflang="x-default" href="'.$escape($urls[$default]).'" />';
+            }
             echo "</url>\n";
         }
     };
-    $home=[];
-    foreach($langs as $lang)$home[$lang]=rtrim(cms_base_url($cms),'/').cms_language_home_path($cms,$lang);
-    $emit($home,$last);
-    $hub=[];
-    foreach($langs as $lang)$hub[$lang]=dp_loc_url($cms,$lang);
-    $emit($hub,$last);
-    foreach($source['locations'] as $loc){
-        $group=[];
-        foreach($langs as $lang)$group[$lang]=dp_loc_url($cms,$lang,$loc['slug']);
-        $emit($group,$last);
+    if(!preg_match('/\b(?:noindex|none)\b/i',(string)($cms['settings']['seo']['robots']??''))){
+        $home=[];foreach(cms_language_codes($cms) as $lang)$home[$lang]=$base.cms_language_home_path($cms,$lang);$emit($home);
     }
-    // Existing CMS editorial pages only (published/draft safeguard). Do not index demo products.
-    foreach(['pages'=>'pages','blog'=>'blog'] as $key=>$group){
-        foreach($cms[$key]['items']??[] as $item){
-            if(!is_array($item)||isset($item['enabled'])&&!$item['enabled']||in_array(strtolower((string)($item['status']??'')),['draft','private','unpublished'],true))continue;
-            $slug=cms_slug((string)($item['slug']??$item['title']??''));
-            if($slug==='')continue;
-            $url=rtrim(cms_base_url($cms),'/').cms_pretty_path($group,$slug,$cms,'en');
-            echo '<url><loc>'.$escape($url).'</loc></url>' . "\n";
+    $hub=[];foreach($langs as $lang)$hub[$lang]=dp_loc_url($cms,$lang);$emit($hub);
+    foreach($source['locations']??[] as $loc){
+        $group=[];foreach($langs as $lang)$group[$lang]=dp_loc_url($cms,$lang,(string)$loc['slug']);$emit($group);
+    }
+    $emit(['en'=>dp_seo_url($cms)]);
+    foreach(dp_seo_services() as $slug=>$service)$emit(['en'=>dp_seo_url($cms,$slug)]);
+    foreach(['pages','blog'] as $group){
+        if(empty($cms[$group]['enabled']))continue;
+        foreach($cms[$group]['items']??[] as $item){
+            if(!is_array($item)||!dp_seo_indexable($item)||!empty($item['seo']['canonical']))continue;
+            $slug=cms_slug((string)($item['slug']??$item['title']??''));if($slug==='')continue;
+            $urls=[];foreach(dp_seo_languages($cms,$item) as $lang)$urls[$lang]=$base.cms_pretty_path($group,$slug,$cms,$lang);$emit($urls);
         }
     }
-    echo '</urlset>';
-    exit;
+    echo '</urlset>';exit;
 }
 function dp_loc_robots(array $cms): void {
     header('Content-Type: text/plain; charset=utf-8');
     header('Cache-Control: public, max-age=3600');
-    echo "User-agent: *\nAllow: /\nDisallow: /?api=\nDisallow: /?admin\n\nSitemap: ".rtrim(cms_base_url($cms),'/')."/sitemap.xml\n";
+    echo "User-agent: *\nAllow: /\nDisallow: /?admin\n\nSitemap: ".rtrim(cms_base_url($cms),'/')."/sitemap.xml\n";
     exit;
 }
 function dp_loc_llms(array $cms,array $source): void {
@@ -329,7 +328,12 @@ function dp_loc_llms(array $cms,array $source): void {
     $base=rtrim(cms_base_url($cms),'/');
     echo "# DigitalPulse\n\nCustom WordPress plugin development, React/PHP web applications, smart WooCommerce and e-commerce development, technical SEO and maintenance. Remote-first collaboration; no claim of physical offices in every listed market.\n\n";
     echo "- [Services]({$base}/#services)\n- [Portfolio]({$base}/#gallery)\n- [Development markets]({$base}/locations/)\n- [Contact]({$base}/#contact)\n\n";
-    echo "## Priority market pages\n";
+    echo "## Development services\n";
+    echo '- [Services directory]('.dp_seo_url($cms).")\n";
+    foreach(dp_seo_services() as $slug=>$service)echo '- ['.$service['title'].']('.dp_seo_url($cms,$slug).")\n";
+    echo "\n## Technical articles\n";
+    if(!empty($cms['blog']['enabled']))foreach($cms['blog']['items']??[] as $item){if(!is_array($item)||!dp_seo_indexable($item)||empty($item['slug']))continue;echo '- ['.str_replace(["\r","\n",'[',']'],' ',(string)($item['title']??$item['slug'])).']('.$base.cms_pretty_path('blog',(string)$item['slug'],$cms,'en').")\n";}
+    echo "\n## Priority market pages\n";
     foreach(['northampton','london','milton-keynes','coventry','birmingham','peterborough','riga','vilnius','tallinn','stockholm','oslo','copenhagen','helsinki','reykjavik'] as $slug){
         foreach($source['locations'] as $it){if($it['slug']===$slug){echo '- ['.$it['name'].']('.dp_loc_url($cms,'en',$slug).")\n";break;}}
     }

@@ -1246,6 +1246,7 @@ function cms_json($payload, int $status = 200): void {
   }
   http_response_code($status);
   header('Content-Type: application/json; charset=utf-8');
+  header('X-Robots-Tag: noindex');
   header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
   echo $json;
   exit;
@@ -3729,8 +3730,10 @@ if (cms_is_breakglass_request()) cms_handle_breakglass($data);
 cms_apply_redirects($data);
 
 // SSR market pages, sitemap.xml, robots.txt and optional llms.txt.
+require_once __DIR__ . '/seo-public.php';
 require_once __DIR__ . '/location-pages.php';
 dp_locations_handle($data, $requestPath);
+dp_seo_service_handle($data, $requestPath);
 
 if (isset($_GET['login'])) {
   $email = cms_verify_token((string)$_GET['login']);
@@ -4263,18 +4266,20 @@ if (isset($_GET['api'])) {
   cms_json(['ok' => false, 'error' => 'Unknown API'], 404);
 }
 
+dp_seo_validate($data);
 cms_try_serve_page_cache($data);
 cms_start_page_cache($data);
 $meta = cms_find_meta($data);
 $base = cms_base_url($data);
 $metaImage = (string)($meta['image'] ?? '');
 if ($metaImage && !preg_match('/^https?:\/\//', $metaImage)) $metaImage = rtrim($base, '/') . '/' . ltrim($metaImage, '/');
-$canonical = (string)($meta['canonical'] ?? '') ?: (!empty($meta['path']) ? $base . $meta['path'] : $base . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
+$routeInfo = cms_find_route_item($data);
+$seoPublic = dp_seo_meta($data,$routeInfo,$meta);
+$canonical = $seoPublic['canonical'];
 $libs = $data['settings']['libraries'] ?? [];
 $activeThemeAssets = cms_active_theme_assets($data);
 $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
 $currentLang = cms_current_language($data);
-$routeInfo = cms_find_route_item($data);
 $i18nPack = cms_i18n_pack();
 ?>
 <!doctype html>
@@ -4291,14 +4296,9 @@ $i18nPack = cms_i18n_pack();
   <meta name="description" content="<?= cms_e($meta['description'] ?? '') ?>">
   <meta name="keywords" content="<?= cms_e($meta['keywords'] ?? '') ?>">
   <link rel="canonical" href="<?= cms_e($canonical) ?>">
-  <?php foreach (cms_language_options() as $languageOption):
-    $altLang = strtolower((string)($languageOption['code'] ?? ''));
-    if ($altLang === '') continue;
-    $altPath = !empty($routeInfo['item']) ? cms_pretty_path((string)$routeInfo['group'], (string)$routeInfo['slug'], $data, $altLang) : cms_language_home_path($data, $altLang);
-    $altUrl = rtrim($base, '/') . $altPath;
-  ?><link rel="alternate" hreflang="<?= cms_e($altLang) ?>" href="<?= cms_e($altUrl) ?>">
+  <?php foreach ($seoPublic['alternates'] as $altLang=>$altUrl): ?>
+  <link rel="alternate" hreflang="<?= cms_e($altLang) ?>" href="<?= cms_e($altUrl) ?>">
   <?php endforeach; ?>
-  <link rel="alternate" hreflang="x-default" href="<?= cms_e(rtrim($base, '/') . (!empty($routeInfo['item']) ? cms_pretty_path((string)$routeInfo['group'], (string)$routeInfo['slug'], $data, $data['settings']['defaultLang'] ?? 'en') : cms_language_home_path($data, $data['settings']['defaultLang'] ?? 'en'))) ?>">
   <link rel="icon" href="<?= cms_e(cms_favicon_href($data)) ?>">
   <link rel="shortcut icon" href="<?= cms_e(cms_favicon_href($data)) ?>">
   <meta property="og:title" content="<?= cms_e($meta['title'] ?? '') ?>">
@@ -4378,7 +4378,7 @@ $i18nPack = cms_i18n_pack();
       ]
     ];
     if (($meta['type'] ?? '') === 'article' && !empty($meta['item'])) {
-      $ld = ['@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>$meta['item']['title'] ?? $meta['title'],'description'=>$meta['description'] ?? '','datePublished'=>$meta['item']['date'] ?? date('c'),'image'=>$metaImage ?: null,'mainEntityOfPage'=>$canonical];
+      $ld = ['@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>$meta['item']['title'] ?? $meta['title'],'description'=>$meta['description'] ?? '','datePublished'=>$meta['item']['date'] ?? null,'image'=>$metaImage ?: null,'mainEntityOfPage'=>$canonical];
     } elseif (($meta['type'] ?? '') === 'product' && !empty($meta['item'])) {
       $productPrice = $meta['item']['price'] ?? 0;
       $productCurrency = $meta['item']['currency'] ?? ($data['products']['currency'] ?? 'EUR');
@@ -4388,7 +4388,6 @@ $i18nPack = cms_i18n_pack();
   <script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
 </head>
 <body class="<?= !empty($activeThemeAssets['imported']) ? 'lpcms-imported-theme ' : '' ?>lpcms-theme-<?= cms_e(cms_slug($activeThemeId)) ?>">
-  <div id="root"></div>
   <?php
     $seoHero = $data['hero']['slides'][0] ?? [];
     $seoHomeTitle = is_array($seoHero) ? (string)cms_localized_value($data, $seoHero, 'title', $currentLang, $meta['title'] ?? '') : (string)($meta['title'] ?? '');
@@ -4398,26 +4397,37 @@ $i18nPack = cms_i18n_pack();
     $seoApps = $data['apps'] ?? [];
     $seoServices = $data['services'] ?? [];
   ?>
-  <noscript>
-    <main class="seo-noscript">
+  <?php if (!cms_is_admin()): ?>
+  <style>#dp-public-html{max-width:1120px;margin:auto;padding:1.25rem;font-family:system-ui,sans-serif;line-height:1.6}#dp-public-html nav{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;margin-bottom:1.5rem}#dp-public-html h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.2}#dp-public-html h2{margin-top:2rem}#dp-public-html a{text-decoration:underline;text-underline-offset:3px}#dp-public-html p{max-width:80ch}</style>
+  <div id="dp-public-html">
+  <header><nav aria-label="Main navigation">
+    <a href="<?= cms_e(dp_seo_home($data,$currentLang)) ?>">DigitalPulse</a>
+    <a href="<?= cms_e(dp_seo_path()) ?>" lang="en" hreflang="en">Development services</a>
+    <a href="<?= cms_e(dp_loc_path($data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Locations',$currentLang)) ?></a>
+    <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#gallery') ?>"><?= cms_e(cms_i18n_text($data,'Portfolio',$currentLang)) ?></a>
+    <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#blog') ?>"><?= cms_e(cms_i18n_text($data,'Blog',$currentLang)) ?></a>
+    <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#contact') ?>"><?= cms_e(cms_i18n_text($data,'Contact',$currentLang)) ?></a>
+  </nav><nav aria-label="Languages"><?php foreach(cms_language_codes($data) as $code): $target=!empty($routeInfo['item'])?rtrim(cms_route_prefix(),'/').cms_pretty_path((string)$routeInfo['group'],(string)$routeInfo['slug'],$data,$code):dp_seo_home($data,$code); ?><a href="<?= cms_e($target) ?>" lang="<?= cms_e($code) ?>"><?= cms_e(strtoupper($code)) ?></a><?php endforeach; ?></nav></header>
+    <main class="dp-seo-fallback">
       <?php if (!empty($routeInfo['item'])): ?>
         <h1><?= cms_e((string)cms_localized_value($data, $routeInfo['item'], 'title', $currentLang, $meta['title'] ?? '')) ?></h1>
-        <p><?= cms_e((string)($meta['description'] ?? '')) ?></p>
+        <?php if(!empty($routeInfo['item']['date'])): ?><p><?= cms_e((string)$routeInfo['item']['date']) ?></p><?php endif; ?>
+        <?php dp_seo_paragraphs((string)cms_localized_value($data,$routeInfo['item'],'body',$currentLang,$meta['description']??'')); ?>
       <?php else: ?>
         <h1><?= cms_e($seoHomeTitle) ?></h1>
         <p><?= cms_e(strip_tags($seoHomeText)) ?></p>
         <?php if (!empty($seoServices['enabled'])): ?>
-          <section><h2><?= cms_e((string)cms_localized_value($data, $seoServices, 'title', $currentLang, 'Services')) ?></h2><ul>
-            <?php foreach (array_slice($seoServices['items'] ?? [], 0, 8) as $seoService): ?><li><?= cms_e((string)cms_localized_value($data, $seoService, 'title', $currentLang, '')) ?></li><?php endforeach; ?>
-          </ul></section>
+          <section id="services"><h2><?= cms_e((string)cms_localized_value($data, $seoServices, 'title', $currentLang, 'Services')) ?></h2><ul>
+            <?php foreach ($seoServices['items'] ?? [] as $seoService): ?><li><h3><?= cms_e((string)cms_localized_value($data,$seoService,'title',$currentLang,'')) ?></h3><?php dp_seo_paragraphs((string)cms_localized_value($data,$seoService,'text',$currentLang,'')); ?></li><?php endforeach; ?>
+          </ul><ul><?php dp_seo_service_links(); ?></ul></section>
         <?php endif; ?>
         <?php if (!empty($seoWp['enabled'])): ?>
           <section><h2><?= cms_e((string)cms_localized_value($data, $seoWp, 'title', $currentLang, 'WordPress websites')) ?></h2><p><?= cms_e((string)cms_localized_value($data, $seoWp, 'subtitle', $currentLang, '')) ?></p></section>
         <?php endif; ?>
         <?php if (!empty($seoGallery['enabled'])): ?>
-          <section><h2><?= cms_e((string)cms_localized_value($data, $seoGallery, 'title', $currentLang, 'Portfolio')) ?></h2><ul>
+          <section id="gallery"><h2><?= cms_e((string)cms_localized_value($data, $seoGallery, 'title', $currentLang, 'Portfolio')) ?></h2><ul>
             <?php foreach (array_slice($seoGallery['items'] ?? [], 0, 12) as $seoProject): ?>
-              <li><?php if (!empty($seoProject['url'])): ?><a href="<?= cms_e((string)$seoProject['url']) ?>"><?php endif; ?><?= cms_e((string)cms_localized_value($data, $seoProject, 'title', $currentLang, 'Project')) ?><?php if (!empty($seoProject['url'])): ?></a><?php endif; ?></li>
+              <li><?php if (!empty($seoProject['url'])): ?><a href="<?= cms_e((string)$seoProject['url']) ?>"><?php endif; ?><?= cms_e((string)cms_localized_value($data, $seoProject, 'title', $currentLang, 'Project')) ?><?php if (!empty($seoProject['url'])): ?></a><?php endif; ?><?php dp_seo_paragraphs((string)cms_localized_value($data,$seoProject,'text',$currentLang,'')); ?></li>
             <?php endforeach; ?>
           </ul></section>
         <?php endif; ?>
@@ -4429,9 +4439,13 @@ $i18nPack = cms_i18n_pack();
             <?php endforeach; ?>
           </ul></section>
         <?php endif; ?>
+        <?php if(!empty($data['blog']['enabled'])): ?><section id="blog"><h2><?= cms_e((string)cms_localized_value($data,$data['blog'],'title',$currentLang,'Blog')) ?></h2><ul><?php foreach($data['blog']['items']??[] as $post): if(!is_array($post)||!dp_seo_published($post)||empty($post['slug']))continue; ?><li><a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('blog',(string)$post['slug'],$data,$currentLang)) ?>"><?= cms_e((string)cms_localized_value($data,$post,'title',$currentLang,'')) ?></a><?php dp_seo_paragraphs((string)cms_localized_value($data,$post,'excerpt',$currentLang,'')); ?></li><?php endforeach; ?></ul></section><?php endif; ?>
+        <?php if(!empty($data['contact']['enabled'])): ?><section id="contact"><h2><?= cms_e((string)cms_localized_value($data,$data['contact'],'title',$currentLang,'Contact')) ?></h2><?php dp_seo_paragraphs((string)cms_localized_value($data,$data['contact'],'subtitle',$currentLang,'')); ?><?php foreach($data['contact']['details']??[] as $detail): if(!is_array($detail))continue; dp_seo_paragraphs((string)($detail['text']??$detail['value']??'')); endforeach; ?></section><?php endif; ?>
       <?php endif; ?>
     </main>
-  </noscript>
+  </div>
+  <?php endif; ?>
+  <div id="root"></div>
   <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" defer></script>
   <?php if (!empty($libs['bootstrap'])): ?><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script><?php endif; ?>
@@ -4446,7 +4460,7 @@ $i18nPack = cms_i18n_pack();
   <?php if (cms_is_admin()): ?>
   <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/?asset=app-js&amp;scope=admin&amp;v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php else: ?>
-  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/lpcms-public-v68.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
+  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/lpcms-public-seo-v70.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php endif; ?>
 </body>
 </html>
