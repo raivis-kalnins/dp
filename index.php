@@ -44,7 +44,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.70');
+define('CMS_VERSION', '0.11.71');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -4397,11 +4397,57 @@ $i18nPack = cms_i18n_pack();
     $seoApps = $data['apps'] ?? [];
     $seoServices = $data['services'] ?? [];
   ?>
+  <div id="root"></div>
   <?php if (!cms_is_admin()): ?>
-  <style>#dp-public-html{max-width:1120px;margin:auto;padding:1.25rem;font-family:system-ui,sans-serif;line-height:1.6}#dp-public-html nav{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;margin-bottom:1.5rem}#dp-public-html h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.2}#dp-public-html h2{margin-top:2rem}#dp-public-html a{text-decoration:underline;text-underline-offset:3px}#dp-public-html p{max-width:80ch}</style>
+  <style>
+#dp-public-html{max-width:1200px;margin:auto;padding:clamp(1rem,3vw,2rem);font-family:system-ui,sans-serif;line-height:1.65;color:#172033;background:#fff}
+#dp-public-html header{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;padding-bottom:1rem}
+#dp-public-html nav{display:flex;flex-wrap:wrap;gap:.6rem 1.1rem;font-size:.9rem}
+#dp-public-html a{color:#374151;text-decoration:underline;text-underline-offset:3px}
+#dp-public-html h1{font-size:clamp(2rem,4vw,3.4rem);line-height:1.12;margin:0 0 1rem}
+#dp-public-html h2{margin-top:2rem}#dp-public-html p{max-width:80ch}
+#dp-public-html .dp-fallback-hero{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:2rem;padding:clamp(1.5rem,4vw,4rem) 0}
+#dp-public-html .dp-fallback-hero img{width:100%;height:auto;display:block;border-radius:20px}
+#dp-public-html #services>ul:first-of-type{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:1rem;padding:0;list-style:none}
+#dp-public-html #services>ul:first-of-type>li{border:1px solid #e5e7eb;border-radius:16px;padding:1.25rem;background:#fafafa}
+#dp-public-html #services h3{font-size:1.2rem}
+#root:has(.site-header) ~ #dp-public-html{display:none}
+#dp-boot-cover{display:none}
+html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:2147483000;background:#fff;align-items:center;justify-content:center;flex-direction:column;gap:1.2rem}
+#dp-boot-cover img{width:210px;height:auto}
+#dp-boot-cover span{width:38px;height:38px;border:3px solid #eee;border-top-color:#ff5a1f;border-radius:50%;animation:dp-boot-spin .8s linear infinite}
+@keyframes dp-boot-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#dp-boot-cover span{animation:none}}
+@media(max-width:700px){#dp-public-html .dp-fallback-hero{grid-template-columns:1fr;gap:1rem}}
+  </style>
+  <div id="dp-boot-cover" aria-hidden="true"><img src="<?= cms_e(rtrim(cms_route_prefix(),'/').'/assets/img/digitalpulse-logo.svg') ?>" alt="" width="210" height="50"><span></span></div>
+  <script>
+  (function(){
+    var html=document.documentElement,root=document.getElementById('root');
+    if(!root)return;
+    function finish(){html.classList.remove('dp-booting');}
+    html.classList.add('dp-booting');
+    var timer=setTimeout(finish,1100);
+    function check(){
+      if(root.querySelector('.site-header')){
+        clearTimeout(timer);finish();
+        var fallback=document.getElementById('dp-public-html');if(fallback)fallback.remove();
+        return true;
+      }
+      if(root.querySelector('.lpcms-boot-error'))finish();
+      return false;
+    }
+    if(!check()&&typeof MutationObserver!=='undefined'){
+      var observer=new MutationObserver(function(){if(check())observer.disconnect();});
+      observer.observe(root,{childList:true,subtree:true});
+    }
+    window.addEventListener('pageshow',function(){check();});
+    window.__dpSiteRequest=fetch('?api=site',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r;},function(){return null;});
+  })();
+  </script>
   <div id="dp-public-html">
   <header><nav aria-label="Main navigation">
-    <a href="<?= cms_e(dp_seo_home($data,$currentLang)) ?>">DigitalPulse</a>
+    <a href="<?= cms_e(dp_seo_home($data,$currentLang)) ?>"><img src="<?= cms_e(rtrim(cms_route_prefix(),'/').'/assets/img/digitalpulse-logo.svg') ?>" width="180" height="44" alt="DigitalPulse"></a>
     <a href="<?= cms_e(dp_seo_path()) ?>" lang="en" hreflang="en">Development services</a>
     <a href="<?= cms_e(dp_loc_path($data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Locations',$currentLang)) ?></a>
     <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#gallery') ?>"><?= cms_e(cms_i18n_text($data,'Portfolio',$currentLang)) ?></a>
@@ -4414,8 +4460,11 @@ $i18nPack = cms_i18n_pack();
         <?php if(!empty($routeInfo['item']['date'])): ?><p><?= cms_e((string)$routeInfo['item']['date']) ?></p><?php endif; ?>
         <?php dp_seo_paragraphs((string)cms_localized_value($data,$routeInfo['item'],'body',$currentLang,$meta['description']??'')); ?>
       <?php else: ?>
-        <h1><?= cms_e($seoHomeTitle) ?></h1>
+        <div class="dp-fallback-hero"><div><h1><?= cms_e($seoHomeTitle) ?></h1>
         <p><?= cms_e(strip_tags($seoHomeText)) ?></p>
+        <p><a href="#services"><?= cms_e(cms_i18n_text($data,'Services',$currentLang)) ?></a> · <a href="<?= cms_e(dp_seo_path()) ?>" lang="en">Development services</a></p></div>
+        <?php $fallbackImage=(string)($seoHero['image']??''); if(preg_match('~^/(?!/)[^\x00-\x20]+$~',$fallbackImage)): ?><img src="<?= cms_e($fallbackImage) ?>" width="1200" height="675" alt="" decoding="async" fetchpriority="high"><?php endif; ?>
+        </div>
         <?php if (!empty($seoServices['enabled'])): ?>
           <section id="services"><h2><?= cms_e((string)cms_localized_value($data, $seoServices, 'title', $currentLang, 'Services')) ?></h2><ul>
             <?php foreach ($seoServices['items'] ?? [] as $seoService): ?><li><h3><?= cms_e((string)cms_localized_value($data,$seoService,'title',$currentLang,'')) ?></h3><?php dp_seo_paragraphs((string)cms_localized_value($data,$seoService,'text',$currentLang,'')); ?></li><?php endforeach; ?>
@@ -4445,7 +4494,6 @@ $i18nPack = cms_i18n_pack();
     </main>
   </div>
   <?php endif; ?>
-  <div id="root"></div>
   <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" defer></script>
   <?php if (!empty($libs['bootstrap'])): ?><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script><?php endif; ?>
@@ -4460,7 +4508,7 @@ $i18nPack = cms_i18n_pack();
   <?php if (cms_is_admin()): ?>
   <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/?asset=app-js&amp;scope=admin&amp;v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php else: ?>
-  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/lpcms-public-seo-v70.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
+  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/lpcms-public-seo-v71.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php endif; ?>
 </body>
 </html>
