@@ -44,7 +44,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.71');
+define('CMS_VERSION', '0.11.72');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -4330,19 +4330,26 @@ $i18nPack = cms_i18n_pack();
   <link rel="manifest" href="<?= cms_e(rtrim(cms_route_prefix(), '/') . '/manifest.webmanifest') ?>">
   <?php if (!empty($appSettings['appleIcon']) || !empty($appSettings['icon'])): ?><link rel="apple-touch-icon" href="<?= cms_e((string)($appSettings['appleIcon'] ?? $appSettings['icon'])) ?>"><?php endif; ?>
   <?php endif; ?>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <?php if (!cms_is_admin() && empty($routeInfo['item']) && !empty($data['hero']['enabled'])):
+    $dpHero=$data['hero']['slides'][0]??[];
+    $dpHeroImage=(string)($dpHero['image']??'');
+    if(($dpHero['mediaType']??'image')==='image' && preg_match('~^/(?!/)[^\x00-\x20]+$~',$dpHeroImage)): ?>
+  <link rel="preload" as="image" href="<?= cms_e($dpHeroImage) ?>" fetchpriority="high">
+  <?php endif; endif; ?>
   <?php if (!empty($libs['bootstrap'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['bootstrapIcons'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['aos'])): ?><link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['swiper'])): ?><link href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['glightbox'])): ?><link href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" rel="stylesheet"><?php endif; ?>
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/lpcms-app.css?v=<?= rawurlencode(CMS_VERSION) ?>">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
+  <?php if (cms_is_admin()): ?><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous"><?php endif; ?>
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/theme.css?v=<?= rawurlencode((string)(file_exists(DATA_FILE) ? filemtime(DATA_FILE) : time())) ?>">
   <?php foreach (($activeThemeAssets['css'] ?? []) as $themeCss): ?>
   <link rel="stylesheet" href="<?= cms_e($themeCss) ?>" data-lpcms-theme-asset="css">
   <?php endforeach; ?>
   <!-- DigitalPulse UI v0.11.67: pricing, footer and hero preheader -->
-  <meta name="digitalpulse-build" content="v0.11.70">
+  <meta name="digitalpulse-build" content="v0.11.72">
   <!-- Shared desktop header grid, applied after editable theme CSS. -->
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-header-grid-v57.css?v=64">
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-ui-fixes-v68.css?v=69" data-dp-ui-version="68">
@@ -4427,7 +4434,7 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
     if(!root)return;
     function finish(){html.classList.remove('dp-booting');}
     html.classList.add('dp-booting');
-    var timer=setTimeout(finish,1100);
+    var timer=setTimeout(finish,250);
     function check(){
       if(root.querySelector('.site-header')){
         clearTimeout(timer);finish();
@@ -4496,19 +4503,19 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
   <?php endif; ?>
   <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" defer></script>
-  <?php if (!empty($libs['bootstrap'])): ?><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script><?php endif; ?>
+  <?php if (!empty($libs['bootstrap']) && (cms_is_admin() || !empty($activeThemeAssets['imported']))): ?><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script><?php endif; ?>
   <?php if (!empty($libs['swiper'])): ?><script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script><?php endif; ?>
   <?php if (!empty($libs['aos'])): ?><script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js" defer></script><?php endif; ?>
 
   <?php if (!empty($libs['glightbox'])): ?><script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js" defer></script><?php endif; ?>
   <?php if (!empty($data['settings']['hcaptcha']['enabled'])): ?><script src="https://js.hcaptcha.com/1/api.js" async defer></script><?php endif; ?>
   <?php if (!empty($libs['sassBuilder'])): ?><script src="https://cdn.jsdelivr.net/npm/sass.js@0.11.1/dist/sass.sync.js" defer></script><?php endif; ?>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" defer></script>
+  <?php if (cms_is_admin()): ?><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" defer></script><?php endif; ?>
   <?php foreach (($activeThemeAssets['js'] ?? []) as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" data-lpcms-theme-asset="js" defer></script><?php endforeach; ?>
   <?php if (cms_is_admin()): ?>
   <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/?asset=app-js&amp;scope=admin&amp;v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php else: ?>
-  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/lpcms-public-seo-v71.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
+  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/lpcms-public-seo-v72.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php endif; ?>
 </body>
 </html>
