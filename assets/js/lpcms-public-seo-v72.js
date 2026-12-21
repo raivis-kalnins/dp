@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.72';
+    window.__digitalPulseUiBuild='0.11.73';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -485,6 +485,7 @@
         h(Header,{api}),
         boot.route?.item && h(RoutePage,{api,route:boot.route}),
         ...sectionOrder.map((key,sectionIndex)=>{const Comp=sectionRegistry[key];if(!Comp||!data[key]?.enabled)return null;const pattern=String(data.settings?.sectionPatterns?.[key]||'1');const reveal=key==='hero'?'':(sectionIndex%2===0?' reveal-section reveal-left':' reveal-section reveal-right');return h('div',{key,className:'section-pattern-'+pattern+reveal},h(Comp,{api}));}),
+        !boot.route?.item && window.DigitalPulseReviews && h(window.DigitalPulseReviews,{api}),
         h(Footer,{api}),
         h('button',{type:'button',className:'btn-cms scroll-up','aria-label':api.t('Scroll to top'),onClick:()=>scrollTo({top:0,behavior:'smooth'})},'↑'),
         data.products?.basketEnabled && quoteItems.length>0 && h('button',{className:'btn-cms basket-btn quote-floating',onClick:()=>setModal({type:'basket'})}, icon('bi bi-bag'), ' Quote ', h('span',{className:'basket-count'},quoteItems.length)),

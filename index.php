@@ -44,7 +44,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.72');
+define('CMS_VERSION', '0.11.73');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -3559,7 +3559,7 @@ function cms_render_service_worker(array $data): void {
 ";
   echo "self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('lpcms-') && k !== LPCMS_CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 ";
-  echo "self.addEventListener('fetch', e => { const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url); if (url.protocol !== 'http:' && url.protocol !== 'https:') return; if (url.searchParams.has('api') || url.searchParams.has('admin') || url.searchParams.has('login') || url.searchParams.get('scope') === 'admin') return; e.respondWith(fetch(req).then(res => { const cc=String(res.headers.get('Cache-Control')||'').toLowerCase(); const cacheable=res.ok&&!cc.includes('no-store')&&!cc.includes('private')&&(req.destination === 'document' || req.destination === 'image' || req.destination === 'style' || req.destination === 'script'); if (cacheable) { const copy = res.clone(); caches.open(LPCMS_CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; }).catch(() => caches.match(req).then(cached => cached || new Response('<!doctype html><title>Offline</title><meta name=viewport content=width=device-width,initial-scale=1><body style=font-family:system-ui;padding:2rem><h1>Offline</h1><p>'+" . $offline . "+'</p></body>', {headers:{'Content-Type':'text/html; charset=utf-8'}})))); });
+  echo "self.addEventListener('fetch', e => { const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url); if (url.protocol !== 'http:' && url.protocol !== 'https:') return; if (url.origin !== self.location.origin && req.destination === 'image') return; if (url.searchParams.has('api') || url.searchParams.has('admin') || url.searchParams.has('login') || url.searchParams.get('scope') === 'admin') return; e.respondWith(fetch(req).then(res => { const cc=String(res.headers.get('Cache-Control')||'').toLowerCase(); const cacheable=res.ok&&!cc.includes('no-store')&&!cc.includes('private')&&(req.destination === 'document' || req.destination === 'image' || req.destination === 'style' || req.destination === 'script'); if (cacheable) { const copy = res.clone(); caches.open(LPCMS_CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; }).catch(() => caches.match(req).then(cached => cached || new Response('<!doctype html><title>Offline</title><meta name=viewport content=width=device-width,initial-scale=1><body style=font-family:system-ui;padding:2rem><h1>Offline</h1><p>'+" . $offline . "+'</p></body>', {headers:{'Content-Type':'text/html; charset=utf-8'}})))); });
 ";
   exit;
 }
@@ -3663,6 +3663,7 @@ function cms_media_stats(array $data): array {
 }
 
 $data = cms_load_data();
+require_once __DIR__ . '/google-reviews.php';
 // Public deployment check returns the actual executing PHP build, not a static file.
 if (isset($_GET['dp_release_check'])) {
   header('Content-Type: application/json; charset=utf-8');
@@ -3754,6 +3755,8 @@ if (isset($_GET['login'])) {
 if (isset($_GET['api'])) {
   $api = (string)$_GET['api'];
   $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+  if ($api === 'google-reviews') dp_google_reviews_api($method);
 
   if ($api === 'headless' || $api === 'graphql' || $api === 'graphql-schema') {
     $headless = cms_headless_settings($data);
@@ -4281,6 +4284,8 @@ $activeThemeAssets = cms_active_theme_assets($data);
 $activeThemeId = (string)($activeThemeAssets['id'] ?? 'lpcms-default');
 $currentLang = cms_current_language($data);
 $i18nPack = cms_i18n_pack();
+$dpReviewsHome = empty($routeInfo['item']);
+$dpReviewsCopy = $dpReviewsHome ? dp_google_reviews_copy($currentLang) : [];
 ?>
 <!doctype html>
 <html lang="<?= cms_e($currentLang) ?>"
@@ -4349,7 +4354,8 @@ $i18nPack = cms_i18n_pack();
   <link rel="stylesheet" href="<?= cms_e($themeCss) ?>" data-lpcms-theme-asset="css">
   <?php endforeach; ?>
   <!-- DigitalPulse UI v0.11.67: pricing, footer and hero preheader -->
-  <meta name="digitalpulse-build" content="v0.11.72">
+  <meta name="digitalpulse-build" content="v0.11.73">
+  <?php if ($dpReviewsHome): ?><link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-google-reviews.css?v=<?= rawurlencode(CMS_VERSION) ?>"><?php endif; ?>
   <!-- Shared desktop header grid, applied after editable theme CSS. -->
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-header-grid-v57.css?v=64">
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-ui-fixes-v68.css?v=69" data-dp-ui-version="68">
@@ -4497,6 +4503,12 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
         <?php endif; ?>
         <?php if(!empty($data['blog']['enabled'])): ?><section id="blog"><h2><?= cms_e((string)cms_localized_value($data,$data['blog'],'title',$currentLang,'Blog')) ?></h2><ul><?php foreach($data['blog']['items']??[] as $post): if(!is_array($post)||!dp_seo_published($post)||empty($post['slug']))continue; ?><li><a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('blog',(string)$post['slug'],$data,$currentLang)) ?>"><?= cms_e((string)cms_localized_value($data,$post,'title',$currentLang,'')) ?></a><?php dp_seo_paragraphs((string)cms_localized_value($data,$post,'excerpt',$currentLang,'')); ?></li><?php endforeach; ?></ul></section><?php endif; ?>
         <?php if(!empty($data['contact']['enabled'])): ?><section id="contact"><h2><?= cms_e((string)cms_localized_value($data,$data['contact'],'title',$currentLang,'Contact')) ?></h2><?php dp_seo_paragraphs((string)cms_localized_value($data,$data['contact'],'subtitle',$currentLang,'')); ?><?php foreach($data['contact']['details']??[] as $detail): if(!is_array($detail))continue; dp_seo_paragraphs((string)($detail['text']??$detail['value']??'')); endforeach; ?></section><?php endif; ?>
+        <?php if ($dpReviewsHome && !empty($dpReviewsCopy)): ?>
+          <section id="google-reviews"><h2><?= cms_e($dpReviewsCopy['title']) ?></h2>
+            <p><?= cms_e($dpReviewsCopy['intro']) ?></p>
+            <p><a href="<?= cms_e(dp_google_review_url()) ?>" target="_blank" rel="noopener noreferrer"><?= cms_e($dpReviewsCopy['publish']) ?></a></p>
+          </section>
+        <?php endif; ?>
       <?php endif; ?>
     </main>
   </div>
@@ -4512,6 +4524,13 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
   <?php if (!empty($libs['sassBuilder'])): ?><script src="https://cdn.jsdelivr.net/npm/sass.js@0.11.1/dist/sass.sync.js" defer></script><?php endif; ?>
   <?php if (cms_is_admin()): ?><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" defer></script><?php endif; ?>
   <?php foreach (($activeThemeAssets['js'] ?? []) as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" data-lpcms-theme-asset="js" defer></script><?php endforeach; ?>
+  <?php if ($dpReviewsHome && !empty($dpReviewsCopy)): ?>
+  <script type="application/json" id="dp-google-reviews-config"><?= json_encode([
+    'enabled'=>dp_google_reviews_enabled(), 'reviewUrl'=>dp_google_review_url(),
+    'lang'=>$currentLang, 'copy'=>$dpReviewsCopy
+  ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/dp-google-reviews.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
+  <?php endif; ?>
   <?php if (cms_is_admin()): ?>
   <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/?asset=app-js&amp;scope=admin&amp;v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php else: ?>
