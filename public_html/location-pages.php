@@ -306,6 +306,11 @@ function dp_loc_sitemap(array $cms,array $source): void {
     }
     $emit(['en'=>dp_seo_url($cms)]);
     foreach(dp_seo_services() as $slug=>$service)$emit(['en'=>dp_seo_url($cms,$slug)]);
+    foreach(dp_content_groups() as $slug=>$sections){
+        $item=dp_content_group_item($cms,$slug);
+        if(!$item)continue;
+        $urls=[];foreach(dp_seo_languages($cms,$item) as $lang)$urls[$lang]=$base.cms_pretty_path('pages',$slug,$cms,$lang);$emit($urls);
+    }
     foreach(['pages','blog'] as $group){
         if(empty($cms[$group]['enabled']))continue;
         foreach($cms[$group]['items']??[] as $item){

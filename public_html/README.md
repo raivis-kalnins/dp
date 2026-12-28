@@ -119,6 +119,16 @@ The default network is standalone and does not require the shared reverse-proxy 
 
 Back up `public_html/data.json` before replacing it or discarding local changes.
 
+### Homepage preview sections
+
+The store, AI and service sections use `homeOverview` in `data.json`. In **Content → Homepage preview sections**, manage demonstration images and links, lists and cards; edit the remaining text directly on the homepage and save the changes. Select the site language when editing translations. English and Latvian content is supplied; other languages fall back to English until translated.
+
+### Customer reviews
+
+In the admin panel, open **Content → Customer reviews**. Add genuine customer feedback received directly, select its original language and optionally its rating, then publish it and click **Save JSON**. Drafts are not included in the public site or headless API. Manual reviews appear separately from Google. Optional translations are labelled and the original remains available; without a translation the original is shown.
+
+The Google feed is hidden until an administrator enables **Approve Google reviews feed** and saves. Preview the current feed before approving it; approval applies to future reviews returned by Google as well. Google reviews are fetched live, not saved, and Google may return up to five. Configure `DP_GOOGLE_PLACE_ID`, `DP_GOOGLE_PLACES_API_KEY` and optionally `DP_GOOGLE_REVIEW_URL` in the project-root `.env` for Docker, then recreate the container. Enable the Places API for the key and restrict it appropriately. On cPanel, configure these as server environment variables. Keep the key outside the webroot and out of Git.
+
 ## Main files
 
 - `index.php` - LPCMS application, public website and administration UI.

@@ -8,6 +8,13 @@
   const {createElement: h, useEffect, useRef, useState} = React;
   const copy = config.copy;
   if (!copy || !copy.title) return;
+  const manualLabels = {
+    en:'Direct customer feedback',lv:'Tiešās klientu atsauksmes',ru:'Отзывы, полученные напрямую',
+    fr:'Avis reçus directement',es:'Opiniones recibidas directamente',de:'Direktes Kundenfeedback',
+    pl:'Opinie otrzymane bezpośrednio',lt:'Tiesiogiai gauti klientų atsiliepimai',et:'Otse saadud klientide tagasiside',
+    da:'Direkte kundefeedback',no:'Direkte tilbakemeldinger fra kunder',sv:'Direkt kundfeedback',
+    fi:'Suoraan saatu asiakaspalaute',is:'Bein endurgjöf viðskiptavina'
+  };
   const external = {target: '_blank', rel: 'noopener noreferrer'};
   const safeUrl = value => {
     try {
@@ -30,6 +37,15 @@
     );
   }
 
+  function DefaultAvatar() {
+    return h('span',{className:'dpr-avatar dpr-avatar-default','aria-hidden':'true'},
+      h('svg',{viewBox:'0 0 24 24',fill:'currentColor',focusable:'false'},
+        h('circle',{cx:12,cy:8,r:4}),
+        h('path',{d:'M4.5 20a7.5 7.5 0 0 1 15 0v1h-15z'})
+      )
+    );
+  }
+
   function ReviewCard({review}) {
     const author = review.authorAttribution || {};
     const [photoFailed,setPhotoFailed] = useState(false);
@@ -45,7 +61,7 @@
       h('div', {className:'dpr-review-author'},
         photoUrl && !photoFailed
           ? h('img',{className:'dpr-avatar',src:photoUrl,alt:'',loading:'lazy',referrerPolicy:'no-referrer',onError:()=>setPhotoFailed(true)})
-          : h('span', {className:'dpr-avatar', 'aria-hidden':'true'}, authorName.trim().slice(0,1).toUpperCase() || 'G'),
+          : h(DefaultAvatar),
         h('div', null,
           authorName && (authorUrl ? link(authorName, authorUrl, 'dpr-name') : h('strong',{className:'dpr-name'},authorName)),
           review.relativePublishTimeDescription && h('div',{className:'dpr-muted'},review.relativePublishTimeDescription)
@@ -196,12 +212,29 @@
     const writeUrl = safeUrl(place.googleMapsLinks?.writeAReviewUri) || fallback;
     const rating = Number(place.rating);
     const count = Number(place.userRatingCount);
+    const manual = Array.isArray(api.data?.settings?.customerReviews?.items)
+      ? api.data.settings.customerReviews.items : [];
     return h('section',{id:'google-reviews',className:'section dpr-section',ref:section,'aria-labelledby':'dpr-title'},
       h('div',{className:api.data?.settings?.theme?.grid || 'container'},
         h('div',{className:'dpr-shell'},
           h('header',{className:'dpr-header'},
             h('div',null,h('h2',{id:'dpr-title'},copy.title),h('p',null,copy.intro)),
             h('div',{className:'dpr-actions'},link(copy.read,mapsUrl,'dpr-secondary'),h(ReviewModal,{writeUrl}))
+          ),
+          manual.length > 0 && h('div',{className:'dpr-manual'},
+            h('h3',null,manualLabels[locale] || manualLabels.en),
+            h('div',{className:'dpr-manual-grid'},manual.map((review,i)=>{
+              const translation=typeof review.translations?.[locale]==='string'?review.translations[locale].trim():'';
+              return h('article',{className:'dpr-card',key:i},
+                h('div',{className:'dpr-review-author'},
+                  h(DefaultAvatar),
+                  h('div',null,h('strong',{className:'dpr-name'},review.name),review.company && h('div',{className:'dpr-muted'},review.company))
+                ),
+                review.rating>0 && h('div',{className:'dpr-rating-line'},h(Stars,{rating:review.rating})),
+                h('p',{className:'dpr-review-text',lang:translation?locale:review.language||undefined},translation||review.text),
+                translation && h('details',{className:'dpr-original'},h('summary',null,(config.manualTranslationLabel||'Translation')+' · '+copy.original),h('p',{lang:review.language||undefined},review.text))
+              );
+            }))
           ),
           h('div',{className:'dpr-feed'},
             h('div',{className:'dpr-feed-header'},

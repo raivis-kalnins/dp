@@ -24,8 +24,65 @@ function dp_google_reviews_enabled(): bool {
     && trim((string)getenv('DP_GOOGLE_PLACES_API_KEY')) !== '';
 }
 
-function dp_google_reviews_api(string $method): void {
+function dp_manual_review_translation_label(string $lang): string {
+  $labels = [
+    'en'=>'Translation', 'lv'=>'Tulkojums', 'ru'=>'Перевод', 'fr'=>'Traduction',
+    'es'=>'Traducción', 'de'=>'Übersetzung', 'pl'=>'Tłumaczenie', 'lt'=>'Vertimas',
+    'et'=>'Tõlge', 'da'=>'Oversættelse', 'no'=>'Oversettelse', 'sv'=>'Översättning',
+    'fi'=>'Käännös', 'is'=>'Þýðing',
+  ];
+  return $labels[$lang] ?? $labels['en'];
+}
+
+function dp_customer_reviews_public(array $data): array {
+  $settings = $data['settings']['customerReviews'] ?? [];
+  $items = is_array($settings['items'] ?? null) ? $settings['items'] : [];
+  $published = [];
+  foreach ($items as $item) {
+    if (!is_array($item) || ($item['approved'] ?? false) !== true) continue;
+    $name = trim((string)($item['name'] ?? ''));
+    $text = trim((string)($item['text'] ?? ''));
+    if ($name === '' || $text === '') continue;
+    $translations = is_array($item['translations'] ?? null) ? $item['translations'] : [];
+    $translations = array_intersect_key($translations, array_flip(['en','lv','ru','fr','es','de','pl','lt','et','da','no','sv','fi','is']));
+    $translations = array_filter($translations, 'is_string');
+    $published[] = [
+      'name'=>$name,
+      'company'=>trim((string)($item['company'] ?? '')),
+      'text'=>$text,
+      'language'=>(string)($item['language'] ?? ''),
+      'rating'=>(int)($item['rating'] ?? 0),
+      'translations'=>$translations,
+    ];
+  }
+  return ['googleApproved'=>($settings['googleApproved'] ?? false) === true, 'items'=>$published];
+}
+
+function dp_customer_reviews_validate($settings): string {
+  if (!is_array($settings) || !is_bool($settings['googleApproved'] ?? null) || !is_array($settings['items'] ?? null)) return 'Invalid review settings.';
+  if (count($settings['items']) > 200) return 'Too many manual reviews.';
+  $languages = ['','en','lv','ru','fr','es','de','pl','lt','et','da','no','sv','fi','is'];
+  foreach ($settings['items'] as $item) {
+    if (!is_array($item) || !is_bool($item['approved'] ?? null)) return 'Invalid manual review.';
+    foreach (['name'=>800, 'company'=>800, 'text'=>20000] as $field=>$limit) {
+      if (!is_string($item[$field] ?? null) || strlen($item[$field]) > $limit) return 'Invalid manual review ' . $field . '.';
+    }
+    if (!is_string($item['language'] ?? null) || !in_array($item['language'], $languages, true)) return 'Invalid review language.';
+    if (!is_int($item['rating'] ?? null) || $item['rating'] < 0 || $item['rating'] > 5) return 'Invalid review rating.';
+    if (isset($item['translations'])) {
+      if (!is_array($item['translations']) || count($item['translations']) > 14) return 'Invalid review translations.';
+      foreach ($item['translations'] as $lang=>$text) {
+        if ($lang === '' || !in_array($lang, $languages, true) || !is_string($text) || strlen($text) > 20000) return 'Invalid review translation.';
+      }
+    }
+    if ($item['approved'] && (trim($item['name']) === '' || trim($item['text']) === '')) return 'Published reviews require a name and review text.';
+  }
+  return '';
+}
+
+function dp_google_reviews_api(string $method, bool $preview = false): void {
   if ($method !== 'GET') cms_json(['ok'=>false], 405);
+  if (!$preview && !dp_customer_reviews_public(cms_load_data())['googleApproved']) cms_json(['ok'=>true, 'enabled'=>false]);
   if (!dp_google_reviews_enabled()) cms_json(['ok'=>true, 'enabled'=>false]);
   if (!cms_rate_limit_consume('google-places-reviews', 10, 600)) cms_json(['ok'=>false], 429);
 

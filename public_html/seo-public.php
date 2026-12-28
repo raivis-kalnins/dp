@@ -17,6 +17,103 @@ function dp_seo_text(string $value): string {
 function dp_seo_paragraphs(string $value): void {
     foreach(preg_split('/\R+/',dp_seo_text($value))?:[] as $line)if(trim($line)!=='')echo '<p>'.cms_e(trim($line)).'</p>';
 }
+function dp_content_groups(): array {
+    return [
+        'solutions' => ['services','wpThemes','features','growth','industries','cards'],
+        'our-work' => ['gallery','apps','products'],
+        'pricing' => ['pricing'],
+        'about-us' => ['about','stats','process','team','logos','testimonials','adminShowcase','contentList'],
+        'insights' => ['blog'],
+        'questions' => ['faq'],
+        'get-in-touch' => ['contact','demoIntake','booking'],
+        'all-sections' => [],
+    ];
+}
+function dp_directory_labels(): array {
+    return ['en'=>'All sections','lv'=>'Visas sadaļas','ru'=>'Все разделы','fr'=>'Toutes les rubriques',
+        'es'=>'Todas las secciones','de'=>'Alle Bereiche','pl'=>'Wszystkie sekcje','lt'=>'Visi skyriai',
+        'et'=>'Kõik jaotised','da'=>'Alle sektioner','no'=>'Alle seksjoner','sv'=>'Alla sektioner',
+        'fi'=>'Kaikki osiot','is'=>'Allir flokkar'];
+}
+function dp_content_group_item(array $cms, string $slug): ?array {
+    $groups=dp_content_groups();
+    if(!array_key_exists($slug,$groups))return null;
+    $sections=$groups[$slug];
+    $directory=$slug==='all-sections';
+    $primary=$cms[$sections[0]??'']??[];
+    $item=['slug'=>$slug,'enabled'=>true,'dpSections'=>$sections,'i18n'=>[]];
+    if($directory)$item['dpDirectory']=true;
+    $default=strtolower((string)($cms['settings']['defaultLang']??'en'));
+    foreach(cms_language_codes($cms) as $lang){
+        $title=$directory?(dp_directory_labels()[$lang]??dp_directory_labels()['en']):(string)cms_localized_value($cms,$primary,'title',$lang,ucfirst($slug));
+        $excerpt=(string)cms_localized_value($cms,$primary,'subtitle',$lang,'');
+        $lines=[];
+        foreach($sections as $section){
+            $part=$cms[$section]??[];
+            if(empty($part['enabled']))continue;
+            foreach(['title','subtitle','body','text'] as $field){
+                $value=cms_localized_value($cms,$part,$field,$lang,'');
+                if(is_string($value)&&trim($value)!=='')$lines[]=dp_seo_text($value);
+            }
+            foreach($part['items']??[] as $entry){
+                if(!is_array($entry)||!dp_seo_published($entry))continue;
+                foreach(['title','question','text','excerpt','answer'] as $field){
+                    $value=cms_localized_value($cms,$entry,$field,$lang,'');
+                    if(is_string($value)&&trim($value)!=='')$lines[]=dp_seo_text($value);
+                }
+            }
+        }
+        $localized=['title'=>$title,'excerpt'=>dp_seo_text($excerpt),'body'=>$directory?$title:implode("\n",$lines)];
+        if($lang===$default)$item=array_merge($item,$localized);
+        else $item['i18n'][$lang]=$localized;
+    }
+    return $item;
+}
+function dp_content_group_fallback(array $cms,array $item,string $lang): void {
+    $aliases=['wpThemes'=>'wp-themes','contentList'=>'content-list','adminShowcase'=>'admin-tools','demoIntake'=>'demo-request'];
+    if(!empty($item['dpDirectory'])){
+        foreach(dp_content_groups() as $slug=>$sections){
+            if(!$sections)continue;
+            echo '<section><ul>';
+            foreach($sections as $section){
+                $part=$cms[$section]??[];
+                if(empty($part['enabled']))continue;
+                $title=(string)cms_localized_value($cms,$part,'title',$lang,$section);
+                $href=rtrim(cms_route_prefix(),'/').cms_pretty_path('pages',$slug,$cms,$lang).'#'.($aliases[$section]??$section);
+                echo '<li><a href="'.cms_e($href).'">'.cms_e($title).'</a></li>';
+            }
+            echo '</ul></section>';
+        }
+        return;
+    }
+    foreach($item['dpSections']??[] as $section){
+        $part=$cms[$section]??[];
+        if(empty($part['enabled']))continue;
+        echo '<section id="'.cms_e($aliases[$section]??$section).'">';
+        $title=(string)cms_localized_value($cms,$part,'title',$lang,'');
+        if($title!=='')echo '<h2>'.cms_e($title).'</h2>';
+        foreach(['subtitle','body','text'] as $field){
+            $value=cms_localized_value($cms,$part,$field,$lang,'');
+            if(is_string($value)&&$value!=='')dp_seo_paragraphs($value);
+        }
+        foreach($part['items']??[] as $entry){
+            if(!is_array($entry)||!dp_seo_published($entry))continue;
+            $name=(string)cms_localized_value($cms,$entry,'title',$lang,'');
+            if($name==='')$name=(string)cms_localized_value($cms,$entry,'question',$lang,'');
+            if($name!==''){
+                $url='';
+                if($section==='blog'&&!empty($entry['slug']))$url=rtrim(cms_route_prefix(),'/').cms_pretty_path('blog',(string)$entry['slug'],$cms,$lang);
+                elseif(in_array($section,['apps','gallery'],true)&&preg_match('~^https://[^\s]+$~i',(string)($entry['url']??'')))$url=(string)$entry['url'];
+                echo '<h3>'.($url!==''?'<a href="'.cms_e($url).'">'.cms_e($name).'</a>':cms_e($name)).'</h3>';
+            }
+            foreach(['text','excerpt','answer'] as $field){
+                $value=cms_localized_value($cms,$entry,$field,$lang,'');
+                if(is_string($value)&&$value!=='')dp_seo_paragraphs($value);
+            }
+        }
+        echo '</section>';
+    }
+}
 function dp_seo_languages(array $cms,array $item): array {
     $default=strtolower((string)($cms['settings']['defaultLang']??'en'));
     $original=trim((string)cms_localized_value($cms,$item,'body',$default,''));

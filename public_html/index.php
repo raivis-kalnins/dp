@@ -44,7 +44,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.73');
+define('CMS_VERSION', '0.11.109');
 define('DATA_FILE', __DIR__ . '/data.json');
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
@@ -311,6 +311,7 @@ function cms_default_data(): array {
         'ga4Id' => '',
         'loadAfterCookieConsent' => true
       ],
+      'customerReviews' => ['googleApproved'=>false, 'items'=>[]],
       'cookies' => [
         'enabled' => true,
         'message' => 'We use cookies for analytics and site functionality.',
@@ -2636,6 +2637,7 @@ function cms_public_data(array $data): array {
   }
   if (isset($data['chatbot']) && is_array($data['chatbot'])) unset($data['chatbot']['technical']);
   if (!$admin) {
+    $data['settings']['customerReviews'] = dp_customer_reviews_public($data);
     $lang = cms_current_language($data);
     $default = strtolower((string)($data['settings']['defaultLang'] ?? 'en'));
     $data = cms_prune_public_i18n($data, $lang, $default);
@@ -2700,6 +2702,7 @@ function cms_client_bootstrap_data(array $data): array {
 
 function cms_headless_public_data(array $data): array {
   $data = cms_strip_private_settings($data);
+  $data['settings']['customerReviews'] = dp_customer_reviews_public($data);
   unset($data['settings']['hcaptcha']['secret']);
   unset($data['settings']['forms']);
   unset($data['settings']['users']);
@@ -3428,6 +3431,10 @@ function cms_find_route_item(array $data): array {
       }
     }
   }
+  if (in_array('pages', $groups, true) && function_exists('dp_content_group_item')) {
+    $item = dp_content_group_item($data, $r['slug']);
+    if ($item !== null) return ['group'=>'pages','index'=>-1,'slug'=>$r['slug'],'item'=>$item,'lang'=>$r['lang'],'path'=>cms_pretty_path('pages',$r['slug'],$data,$r['lang'])];
+  }
   return ['group' => $r['group'], 'slug' => $r['slug'], 'item' => null, 'lang'=>$r['lang'], 'path' => $r['slug'] ? cms_pretty_path($r['group'] ?: 'pages', $r['slug'], $data, $r['lang']) : cms_language_home_path($data, $r['lang'])];
 }
 
@@ -3758,6 +3765,10 @@ if (isset($_GET['api'])) {
   $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
   if ($api === 'google-reviews') dp_google_reviews_api($method);
+  if ($api === 'google-reviews-preview') {
+    cms_require_admin();
+    dp_google_reviews_api($method, true);
+  }
 
   if ($api === 'headless' || $api === 'graphql' || $api === 'graphql-schema') {
     $headless = cms_headless_settings($data);
@@ -3845,6 +3856,13 @@ if (isset($_GET['api'])) {
   }
 
   if ($api === 'site') {
+    $siteData = cms_load_data();
+    $siteRoute = cms_find_route_item($siteData);
+    if (isset($siteRoute['item']['dpSections'])) {
+      unset($siteRoute['item']['body']);
+      foreach ($siteRoute['item']['i18n'] as &$translation) unset($translation['body']);
+      unset($translation);
+    }
     cms_json([
       'ok' => true,
       'admin' => cms_is_admin(),
@@ -3852,11 +3870,11 @@ if (isset($_GET['api'])) {
       'role' => cms_admin_role(),
       'isSuper' => cms_is_super_admin(),
       'csrf' => $_SESSION['cms_csrf'] ?? '',
-      'route' => cms_find_route_item(cms_load_data()),
-      'lang' => cms_current_language(cms_load_data()),
-      'server' => cms_htaccess_status(cms_load_data()),
-      'data' => cms_public_data(cms_load_data()),
-      'i18n' => cms_client_i18n_pack(cms_load_data())
+      'route' => $siteRoute,
+      'lang' => cms_current_language($siteData),
+      'server' => cms_htaccess_status($siteData),
+      'data' => cms_public_data($siteData),
+      'i18n' => cms_client_i18n_pack($siteData)
     ]);
   }
 
@@ -3889,6 +3907,10 @@ if (isset($_GET['api'])) {
     cms_require_admin();
     $payload = json_decode(file_get_contents('php://input') ?: '', true);
     if (!is_array($payload)) cms_json(['ok' => false, 'error' => 'Invalid JSON'], 422);
+    if (isset($payload['settings']['customerReviews'])) {
+      $reviewError = dp_customer_reviews_validate($payload['settings']['customerReviews']);
+      if ($reviewError !== '') cms_json(['ok'=>false, 'error'=>$reviewError], 422);
+    }
     if (strlen(json_encode($payload)) > 5 * 1024 * 1024) cms_json(['ok' => false, 'error' => 'JSON too large'], 413);
     $current = cms_load_data();
     if (!cms_is_super_admin()) {
@@ -4293,6 +4315,8 @@ $dpReviewsCopy = $dpReviewsHome ? dp_google_reviews_copy($currentLang) : [];
       data-lpcms-base="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>"
       data-lpcms-server-lang="<?= cms_e($currentLang) ?>"
       data-lpcms-default-lang="<?= cms_e(strtolower((string)($data['settings']['defaultLang'] ?? 'en'))) ?>"
+      data-dp-groups="<?= cms_e(json_encode(dp_content_groups(), JSON_UNESCAPED_SLASHES)) ?>"
+      data-dp-directory-labels="<?= cms_e(json_encode(dp_directory_labels(), JSON_UNESCAPED_UNICODE)) ?>"
       data-lpcms-langs="<?= cms_e(implode(',', array_values(array_filter(array_map(static fn($x) => strtolower((string)($x['code'] ?? '')), cms_language_options()))))) ?>">
 <head>
   <meta charset="utf-8">
@@ -4337,12 +4361,9 @@ $dpReviewsCopy = $dpReviewsHome ? dp_google_reviews_copy($currentLang) : [];
   <?php if (!empty($appSettings['appleIcon']) || !empty($appSettings['icon'])): ?><link rel="apple-touch-icon" href="<?= cms_e((string)($appSettings['appleIcon'] ?? $appSettings['icon'])) ?>"><?php endif; ?>
   <?php endif; ?>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <?php if (!cms_is_admin() && empty($routeInfo['item']) && !empty($data['hero']['enabled'])):
-    $dpHero=$data['hero']['slides'][0]??[];
-    $dpHeroImage=(string)($dpHero['image']??'');
-    if(($dpHero['mediaType']??'image')==='image' && preg_match('~^/(?!/)[^\x00-\x20]+$~',$dpHeroImage)): ?>
-  <link rel="preload" as="image" href="<?= cms_e($dpHeroImage) ?>" fetchpriority="high">
-  <?php endif; endif; ?>
+  <?php if (!cms_is_admin() && empty($routeInfo['item']) && !empty($data['hero']['enabled'])): ?>
+  <link rel="preload" as="image" href="<?= cms_e(rtrim(cms_route_prefix(),'/').'/assets/img/preview-hero-commerce.webp') ?>" fetchpriority="high">
+  <?php endif; ?>
   <?php if (!empty($libs['bootstrap'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['bootstrapIcons'])): ?><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><?php endif; ?>
   <?php if (!empty($libs['aos'])): ?><link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet"><?php endif; ?>
@@ -4360,6 +4381,7 @@ $dpReviewsCopy = $dpReviewsHome ? dp_google_reviews_copy($currentLang) : [];
   <!-- Shared desktop header grid, applied after editable theme CSS. -->
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-header-grid-v57.css?v=64">
   <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-ui-fixes-v68.css?v=69" data-dp-ui-version="68">
+  <link rel="stylesheet" href="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/css/dp-home-layout.css?v=<?= rawurlencode(CMS_VERSION) ?>">
   <?php
     $orgId = rtrim($base, '/') . '/#organization';
     $orgEntity = [
@@ -4369,8 +4391,8 @@ $dpReviewsCopy = $dpReviewsHome ? dp_google_reviews_copy($currentLang) : [];
       'logo' => ['@type' => 'ImageObject', 'url' => rtrim($base, '/') . '/assets/img/digitalpulse-icon-512.png', 'width' => 512, 'height' => 512],
       'sameAs' => [
         'https://clutch.co/profile/digital-pulse-1',
-        'https://www.facebook.com/raivis.kalnins',
-        'https://www.linkedin.com/in/rkalnins/',
+        'https://www.facebook.com/profile.php?id=61598331773216',
+        'https://www.linkedin.com/company/147177195/',
         'https://github.com/raivis-kalnins'
       ]
     ];
@@ -4464,49 +4486,42 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
     <a href="<?= cms_e(dp_seo_home($data,$currentLang)) ?>"><img src="<?= cms_e(rtrim(cms_route_prefix(),'/').'/assets/img/digitalpulse-logo.svg') ?>" width="180" height="44" alt="DigitalPulse"></a>
     <a href="<?= cms_e(dp_seo_path()) ?>" lang="en" hreflang="en">Development services</a>
     <a href="<?= cms_e(dp_loc_path($data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Locations',$currentLang)) ?></a>
-    <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#gallery') ?>"><?= cms_e(cms_i18n_text($data,'Portfolio',$currentLang)) ?></a>
-    <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#blog') ?>"><?= cms_e(cms_i18n_text($data,'Blog',$currentLang)) ?></a>
-    <a href="<?= cms_e(dp_seo_home($data,$currentLang).'#contact') ?>"><?= cms_e(cms_i18n_text($data,'Contact',$currentLang)) ?></a>
+    <a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','our-work',$data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Portfolio',$currentLang)) ?></a>
+    <a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','insights',$data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Blog',$currentLang)) ?></a>
+    <a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','get-in-touch',$data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Contact',$currentLang)) ?></a>
   </nav><nav aria-label="Languages"><?php foreach(cms_language_codes($data) as $code): $target=!empty($routeInfo['item'])?rtrim(cms_route_prefix(),'/').cms_pretty_path((string)$routeInfo['group'],(string)$routeInfo['slug'],$data,$code):dp_seo_home($data,$code); ?><a href="<?= cms_e($target) ?>" lang="<?= cms_e($code) ?>"><?= cms_e(strtoupper($code)) ?></a><?php endforeach; ?></nav></header>
     <main class="dp-seo-fallback">
       <?php if (!empty($routeInfo['item'])): ?>
         <h1><?= cms_e((string)cms_localized_value($data, $routeInfo['item'], 'title', $currentLang, $meta['title'] ?? '')) ?></h1>
         <?php if(!empty($routeInfo['item']['date'])): ?><p><?= cms_e((string)$routeInfo['item']['date']) ?></p><?php endif; ?>
-        <?php dp_seo_paragraphs((string)cms_localized_value($data,$routeInfo['item'],'body',$currentLang,$meta['description']??'')); ?>
+        <?php if(isset($routeInfo['item']['dpSections'])): dp_content_group_fallback($data,$routeInfo['item'],$currentLang); else: dp_seo_paragraphs((string)cms_localized_value($data,$routeInfo['item'],'body',$currentLang,$meta['description']??'')); endif; ?>
       <?php else: ?>
         <div class="dp-fallback-hero"><div><h1><?= cms_e($seoHomeTitle) ?></h1>
         <p><?= cms_e(strip_tags($seoHomeText)) ?></p>
-        <p><a href="#services"><?= cms_e(cms_i18n_text($data,'Services',$currentLang)) ?></a> · <a href="<?= cms_e(dp_seo_path()) ?>" lang="en">Development services</a></p></div>
-        <?php $fallbackImage=(string)($seoHero['image']??''); if(preg_match('~^/(?!/)[^\x00-\x20]+$~',$fallbackImage)): ?><img src="<?= cms_e($fallbackImage) ?>" width="1200" height="675" alt="" decoding="async" fetchpriority="high"><?php endif; ?>
+        <p><a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','solutions',$data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Services',$currentLang)) ?></a> · <a href="<?= cms_e(dp_seo_path()) ?>" lang="en">Development services</a></p></div>
+        <img src="<?= cms_e(rtrim(cms_route_prefix(),'/').'/assets/img/preview-hero-commerce.webp') ?>" width="804" height="418" alt="" decoding="async" fetchpriority="high">
         </div>
         <?php if (!empty($seoServices['enabled'])): ?>
           <section id="services"><h2><?= cms_e((string)cms_localized_value($data, $seoServices, 'title', $currentLang, 'Services')) ?></h2><ul>
-            <?php foreach ($seoServices['items'] ?? [] as $seoService): ?><li><h3><?= cms_e((string)cms_localized_value($data,$seoService,'title',$currentLang,'')) ?></h3><?php dp_seo_paragraphs((string)cms_localized_value($data,$seoService,'text',$currentLang,'')); ?></li><?php endforeach; ?>
-          </ul><ul><?php dp_seo_service_links(); ?></ul></section>
-        <?php endif; ?>
-        <?php if (!empty($seoWp['enabled'])): ?>
-          <section><h2><?= cms_e((string)cms_localized_value($data, $seoWp, 'title', $currentLang, 'WordPress websites')) ?></h2><p><?= cms_e((string)cms_localized_value($data, $seoWp, 'subtitle', $currentLang, '')) ?></p></section>
+            <?php foreach ($seoServices['items'] ?? [] as $i=>$seoService): if(!in_array($i,[0,1,2,5],true))continue; ?><li><h3><?= cms_e((string)cms_localized_value($data,$seoService,'title',$currentLang,'')) ?></h3><?php dp_seo_paragraphs((string)cms_localized_value($data,$seoService,'text',$currentLang,'')); ?></li><?php endforeach; ?>
+          </ul></section>
         <?php endif; ?>
         <?php if (!empty($seoGallery['enabled'])): ?>
           <section id="gallery"><h2><?= cms_e((string)cms_localized_value($data, $seoGallery, 'title', $currentLang, 'Portfolio')) ?></h2><ul>
-            <?php foreach (array_slice($seoGallery['items'] ?? [], 0, 12) as $seoProject): ?>
+            <?php foreach ($seoGallery['items'] ?? [] as $seoProject): if(!in_array($seoProject['title']??'', ['Warehouse Central','AM Jonis'],true))continue; ?>
               <li><?php if (!empty($seoProject['url'])): ?><a href="<?= cms_e((string)$seoProject['url']) ?>"><?php endif; ?><?= cms_e((string)cms_localized_value($data, $seoProject, 'title', $currentLang, 'Project')) ?><?php if (!empty($seoProject['url'])): ?></a><?php endif; ?><?php dp_seo_paragraphs((string)cms_localized_value($data,$seoProject,'text',$currentLang,'')); ?></li>
             <?php endforeach; ?>
-          </ul></section>
+          </ul><p><a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','our-work',$data,$currentLang)) ?>"><?= cms_e(cms_i18n_text($data,'Portfolio',$currentLang)) ?></a></p></section>
         <?php endif; ?>
-        <?php if (!empty($seoApps['enabled'])): ?>
-          <section><h2><?= cms_e((string)cms_localized_value($data, $seoApps, 'title', $currentLang, 'DigitalPulse apps')) ?></h2><p><?= cms_e((string)cms_localized_value($data, $seoApps, 'subtitle', $currentLang, '')) ?></p><ul>
-            <?php foreach (($seoApps['items'] ?? []) as $seoApp): ?>
-              <?php $appUrl = (string)($seoApp['url'] ?? ''); if (!preg_match('~^https://[^[:space:]]+$~i', $appUrl)) continue; ?>
-              <li><a href="<?= cms_e($appUrl) ?>" target="_blank" rel="noopener noreferrer"><?= cms_e((string)cms_localized_value($data, $seoApp, 'title', $currentLang, 'App')) ?></a> — <?= cms_e((string)cms_localized_value($data, $seoApp, 'text', $currentLang, '')) ?></li>
-            <?php endforeach; ?>
-          </ul></section>
-        <?php endif; ?>
-        <?php if(!empty($data['blog']['enabled'])): ?><section id="blog"><h2><?= cms_e((string)cms_localized_value($data,$data['blog'],'title',$currentLang,'Blog')) ?></h2><ul><?php foreach($data['blog']['items']??[] as $post): if(!is_array($post)||!dp_seo_published($post)||empty($post['slug']))continue; ?><li><a href="<?= cms_e(rtrim(cms_route_prefix(),'/').cms_pretty_path('blog',(string)$post['slug'],$data,$currentLang)) ?>"><?= cms_e((string)cms_localized_value($data,$post,'title',$currentLang,'')) ?></a><?php dp_seo_paragraphs((string)cms_localized_value($data,$post,'excerpt',$currentLang,'')); ?></li><?php endforeach; ?></ul></section><?php endif; ?>
         <?php if(!empty($data['contact']['enabled'])): ?><section id="contact"><h2><?= cms_e((string)cms_localized_value($data,$data['contact'],'title',$currentLang,'Contact')) ?></h2><?php dp_seo_paragraphs((string)cms_localized_value($data,$data['contact'],'subtitle',$currentLang,'')); ?><?php foreach($data['contact']['details']??[] as $detail): if(!is_array($detail))continue; dp_seo_paragraphs((string)($detail['text']??$detail['value']??'')); endforeach; ?></section><?php endif; ?>
         <?php if ($dpReviewsHome && !empty($dpReviewsCopy)): ?>
           <section id="google-reviews"><h2><?= cms_e($dpReviewsCopy['title']) ?></h2>
             <p><?= cms_e($dpReviewsCopy['intro']) ?></p>
+            <?php foreach (dp_customer_reviews_public($data)['items'] as $review):
+              $translatedReview = trim((string)($review['translations'][$currentLang] ?? ''));
+              $reviewLang = $translatedReview !== '' ? $currentLang : $review['language']; ?>
+              <article><p<?= $reviewLang !== '' ? ' lang="'.cms_e($reviewLang).'"' : '' ?>><?= cms_e($translatedReview !== '' ? $translatedReview : $review['text']) ?></p><?php if ($translatedReview !== ''): ?><details><summary><?= cms_e(dp_manual_review_translation_label($currentLang)) ?> · <?= cms_e($dpReviewsCopy['original']) ?></summary><p<?= $review['language'] !== '' ? ' lang="'.cms_e($review['language']).'"' : '' ?>><?= cms_e($review['text']) ?></p></details><?php endif; ?><p><strong><?= cms_e($review['name']) ?></strong><?= $review['company'] !== '' ? ' · '.cms_e($review['company']) : '' ?></p></article>
+            <?php endforeach; ?>
             <p><a href="<?= cms_e(dp_google_review_url()) ?>" target="_blank" rel="noopener noreferrer"><?= cms_e($dpReviewsCopy['publish']) ?></a></p>
           </section>
         <?php endif; ?>
@@ -4527,11 +4542,13 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
   <?php foreach (($activeThemeAssets['js'] ?? []) as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" data-lpcms-theme-asset="js" defer></script><?php endforeach; ?>
   <?php if ($dpReviewsHome && !empty($dpReviewsCopy)): ?>
   <script type="application/json" id="dp-google-reviews-config"><?= json_encode([
-    'enabled'=>dp_google_reviews_enabled(), 'reviewUrl'=>dp_google_review_url(),
-    'lang'=>$currentLang, 'copy'=>$dpReviewsCopy
+    'enabled'=>dp_google_reviews_enabled() && dp_customer_reviews_public($data)['googleApproved'], 'reviewUrl'=>dp_google_review_url(),
+    'lang'=>$currentLang, 'copy'=>$dpReviewsCopy, 'manualTranslationLabel'=>dp_manual_review_translation_label($currentLang)
   ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
   <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/dp-google-reviews.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php endif; ?>
+  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/dp-navigation.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
+  <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/assets/js/dp-home-components.js?v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php if (cms_is_admin()): ?>
   <script src="<?= cms_e(rtrim(cms_route_prefix(), '/')) ?>/?asset=app-js&amp;scope=admin&amp;v=<?= rawurlencode(CMS_VERSION) ?>" defer></script>
   <?php else: ?>

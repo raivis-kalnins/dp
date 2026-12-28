@@ -1,8 +1,149 @@
 {
     "version": "0.11.70",
+    "homeOverview": {
+        "shop": {
+            "preheader": "WooCommerce · Online store development",
+            "title": "Let's build an online store",
+            "subtitle": "for your business.",
+            "text": "Customers can browse, pay and choose delivery on their phones. Manage prices and orders in one place.",
+            "heading": "Store features",
+            "buttonText": "Request a quote",
+            "i18n": {"lv": {"preheader": "WooCommerce · Interneta veikala izveide", "title": "Izveidosim e-veikalu", "subtitle": "tavam uzņēmumam.", "text": "Klienti varēs atlasīt preces, samaksāt un izvēlēties piegādi arī telefonā. Tu varēsi mainīt cenas un pārvaldīt pasūtījumus vienā vietā.", "heading": "Veikala iespējas", "buttonText": "Pieprasīt piedāvājumu"}},
+            "features": [
+                {"text": "Design for every device", "i18n": {"lv": {"text": "Dizains visām ierīcēm"}}},
+                {"text": "Catalogues with 100,000+ products", "i18n": {"lv": {"text": "Katalogs ar 100 000+ precēm"}}},
+                {"text": "Categories and product variants", "i18n": {"lv": {"text": "Kategorijas un preču varianti"}}},
+                {"text": "Cart and checkout", "i18n": {"lv": {"text": "Grozs un pirkuma noformēšana"}}},
+                {"text": "Payment and delivery setup", "i18n": {"lv": {"text": "Maksājumu un piegādes iestatīšana"}}},
+                {"text": "Store testing and training", "i18n": {"lv": {"text": "Veikala pārbaude un apmācība"}}}
+            ],
+            "demos": [
+                {"label": "Online store", "title": "Garšu buķete · In development", "image": "/assets/img/portfolio/preview-shop.webp", "url": "https://garsubukete.lv/", "i18n": {"lv": {"label": "E-veikals", "title": "Garšu buķete · Izstrādē"}}},
+                {"label": "Warehouse", "title": "Warehouse Central", "image": "/assets/img/portfolio/warehouse-central.webp", "url": "https://warehouse.learning.id.lv/", "i18n": {"lv": {"label": "Noliktava"}}}
+            ],
+            "extras": {
+                "title": "Additional options",
+                "text": "For large catalogues we plan imports and server capacity separately. Integration scope and pricing are agreed separately.",
+                "i18n": {"lv": {"title": "Papildu iespējas", "text": "Lieliem katalogiem atsevišķi plānojam preču importu un servera jaudu. Integrāciju apjomu un cenu saskaņosim atsevišķi."}},
+                "items": [
+                    {"title": "Catalogue and search", "text": "Product search, filters, related products and multilingual categories.", "i18n": {"lv": {"title": "Katalogs un meklēšana", "text": "Preču meklēšana pēc nosaukuma, koda vai svītrkoda, filtri, saistītās preces un daudzvalodu kategorijas."}}},
+                    {"title": "Purchases and delivery", "text": "Customer accounts, discounts, parcel lockers and delivery rates.", "i18n": {"lv": {"title": "Pirkumi un piegāde", "text": "Klientu konti, atlaižu kuponi, pakomātu izvēle un piegādes tarifi."}}},
+                    {"title": "Wholesale (B2B)", "text": "Business price lists, quantity discounts, quote requests and minimum orders.", "i18n": {"lv": {"title": "Vairumtirdzniecība (B2B)", "text": "Cenu lapas uzņēmumiem, daudzuma atlaides, cenu pieprasījumi un minimālais pasūtījuma apjoms."}}},
+                    {"title": "Stock and invoices", "text": "Warehouse Central stock synchronisation, inventory, invoices and reports.", "i18n": {"lv": {"title": "Noliktava un rēķini", "text": "Warehouse Central atlikumu sinhronizācija, inventarizācija, rēķini un pārskati."}}},
+                    {"title": "Data imports and integrations", "text": "Supplier imports, scheduled updates, ERP and CRM connections, and custom APIs.", "i18n": {"lv": {"title": "Datu imports un integrācijas", "text": "Piegādātāju datu imports, plānoti atjauninājumi, ERP un CRM savienojumi un pielāgotas API."}}},
+                    {"title": "Performance and management", "text": "Editable content, caching, a staging environment and backups.", "i18n": {"lv": {"title": "Ātrdarbība un pārvaldība", "text": "Rediģējams saturs, kešatmiņa, testa vide un rezerves kopijas."}}},
+                    {"title": "AI and smart automation", "text": "Smart search, approved product information, content drafts and CRM integrations.", "i18n": {"lv": {"title": "AI un gudra automatizācija", "text": "Gudra meklēšana, apstiprināta produktu informācija, satura melnraksti un CRM integrācijas."}}}
+                ]
+            }
+        },
+        "ai": {
+            "preheader": "AI integrations and automation",
+            "title": "Less manual work.",
+            "subtitle": "More time for business.",
+            "text": "We integrate AI into existing WordPress sites, WooCommerce stores and custom business applications to automate repetitive work and support better-informed decisions.",
+            "noteTitle": "AI where it really helps.",
+            "noteText": "We assess usefulness, data access, permissions and quality checks. Integration scope, maintenance and third-party AI costs are agreed before development.",
+            "buttonText": "Discuss an AI solution",
+            "i18n": {"lv": {"preheader": "AI integrācijas un automatizācija", "title": "Mazāk manuāla darba.", "subtitle": "Vairāk laika biznesam.", "text": "Integrējam mākslīgo intelektu esošajās WordPress vietnēs, WooCommerce veikalos un individuālās biznesa lietotnēs, lai automatizētu atkārtotus uzdevumus un palīdzētu komandai pieņemt labāk informētus lēmumus.", "noteTitle": "AI tur, kur tas reāli palīdz.", "noteText": "Izvērtējam lietderību, datu piekļuvi, atļaujas un kvalitātes pārbaudes. Integrāciju apjomu, uzturēšanu un ārējo AI pakalpojumu izmaksas saskaņojam pirms izstrādes.", "buttonText": "Pārrunāt AI risinājumu"}},
+            "items": [
+                {"label": "Websites and customer service", "title": "AI assistants for customers", "text": "Assistants use approved company information to answer questions and pass complex enquiries to your team.", "features": [{"text": "Questions about services", "i18n": {"lv": {"text": "Jautājumi par pakalpojumiem"}}}, {"text": "Enquiry selection and preparation", "i18n": {"lv": {"text": "Pieprasījumu atlase un sagatavošana"}}}, {"text": "Multilingual communication", "i18n": {"lv": {"text": "Daudzvalodu komunikācija"}}}], "i18n": {"lv": {"label": "Mājaslapas un klientu apkalpošana", "title": "AI asistenti klientiem", "text": "Asistenti izmanto uzņēmuma apstiprināto informāciju, palīdz atrast atbildes un nodod sarežģītos jautājumus tavai komandai."}}},
+                {"label": "E-commerce and B2B", "title": "Smart product search", "text": "Help customers find products in large catalogues and reduce manual product data processing.", "features": [{"text": "Search by meaning and need", "i18n": {"lv": {"text": "Meklēšana pēc nozīmes un vajadzības"}}}, {"text": "Product description and translation drafts", "i18n": {"lv": {"text": "Preču aprakstu un tulkojumu melnraksti"}}}, {"text": "Integration with current prices and stock", "i18n": {"lv": {"text": "Integrācija ar aktuālajām cenām un atlikumiem"}}}], "i18n": {"lv": {"label": "E-komercija un B2B", "title": "Gudra preču meklēšana", "text": "Palīdzi klientiem atrast atbilstošas preces lielā katalogā un samazini manuālu produktu datu apstrādi."}}},
+                {"label": "Business processes", "title": "Business automation", "text": "Connect email, documents, CRM, stock and other tools. Critical actions are approved by a person.", "features": [{"text": "Document recognition and data extraction", "i18n": {"lv": {"text": "Dokumentu atpazīšana un datu ieguve"}}}, {"text": "Enquiry sorting and reply drafts", "i18n": {"lv": {"text": "Pieprasījumu šķirošana un atbildes melnraksti"}}}, {"text": "API integrations and internal assistants", "i18n": {"lv": {"text": "API integrācijas un iekšējie asistenti"}}}], "i18n": {"lv": {"label": "Uzņēmuma procesi", "title": "Biznesa automatizācija", "text": "Savieno e-pastu, dokumentus, CRM, noliktavu un citus rīkus ar esošajām uzņēmuma sistēmām. Kritiskās darbības apstiprina cilvēks."}}}
+            ]
+        },
+        "contact": {
+            "title": "Let's discuss your project",
+            "subtitle": "I work with businesses across the United Kingdom and European Union. Get in touch in English, Latvian or Russian.",
+            "i18n": {"lv": {"title": "Pārrunāsim tavu projektu", "subtitle": "Strādāju ar uzņēmumiem visā Apvienotajā Karalistē un Eiropas Savienībā. Sazinies angļu, latviešu vai krievu valodā."}}
+        },
+        "support": {
+            "title": "Services",
+            "label": "What's included?",
+            "i18n": {"lv": {"title": "Pakalpojumi", "label": "Kas iekļauts?"}},
+            "items": [
+                {"icon": "bi bi-search", "title": "SEO and visibility", "text": "Search optimisation helps customers find your products and services.", "body": "We review indexing, headings, URLs and internal links, and create product and regional pages around customer searches.", "i18n": {"lv": {"title": "SEO un redzamība", "text": "Meklētāju optimizācija, lai klienti atrastu tavas preces un pakalpojumus.", "body": "Pārbaudīsim lapu indeksāciju, sakārtosim virsrakstus, adreses un iekšējās saites. Izveidosim produktu un reģionu lapas atbilstoši klientu meklējumiem."}}},
+                {"icon": "bi bi-hdd-rack", "title": "Hosting and email", "text": "Website hosting, a domain and email with your business name.", "body": "We migrate the site, connect the domain and SSL certificate, and configure DNS and email accounts.", "i18n": {"lv": {"title": "Hostings un e-pasts", "text": "Vieta mājaslapai, domēns un e-pasts ar uzņēmuma nosaukumu.", "body": "Pārcelsim vietni uz serveri, pieslēgsim domēnu un SSL sertifikātu, sakārtosim DNS ierakstus un e-pasta kontus."}}},
+                {"icon": "bi bi-shield-check", "title": "Technical maintenance", "text": "Updates, backups and help if your site stops working.", "body": "We monitor availability, check security, update WordPress and plugins, and test forms and checkout after changes.", "i18n": {"lv": {"title": "Tehniskā uzturēšana", "text": "Atjauninājumi, rezerves kopijas un palīdzība, ja vietne nedarbojas.", "body": "Uzraudzīsim vietnes pieejamību, pārbaudīsim drošību un atjaunināsim WordPress un spraudņus. Pēc izmaiņām pārbaudīsim formas un pirkuma noformēšanu."}}}
+            ]
+        }
+    },
     "settings": {
         "siteName": "DigitalPulse",
         "baseUrl": "https://digitalpulse.click",
+        "customerReviews": {
+            "googleApproved": false,
+            "items": [
+                {
+                    "name": "63.lv",
+                    "company": "",
+                    "text": "Lieliska sadarbība! Paldies par atsaucību, profesionālu darbu un palīdzību mājaslapas uzturēšanā.",
+                    "language": "lv",
+                    "rating": 0,
+                    "approved": true,
+                    "translations": {
+                        "en": "Great collaboration! Thank you for your responsiveness, professional work and help maintaining the website.",
+                        "ru": "Отличное сотрудничество! Спасибо за отзывчивость, профессиональную работу и помощь с поддержкой сайта.",
+                        "fr": "Une excellente collaboration ! Merci pour votre réactivité, votre professionnalisme et votre aide pour la maintenance du site.",
+                        "es": "¡Una gran colaboración! Gracias por vuestra atención, profesionalidad y ayuda con el mantenimiento de la web.",
+                        "de": "Eine tolle Zusammenarbeit! Vielen Dank für die schnelle Rückmeldung, die professionelle Arbeit und die Unterstützung bei der Website-Pflege.",
+                        "pl": "Świetna współpraca! Dziękujemy za responsywność, profesjonalną pracę i pomoc w utrzymaniu strony.",
+                        "lt": "Puikus bendradarbiavimas! Ačiū už operatyvumą, profesionalų darbą ir pagalbą prižiūrint svetainę.",
+                        "et": "Suurepärane koostöö! Täname kiire reageerimise, professionaalse töö ja veebilehe hooldamisel osutatud abi eest.",
+                        "da": "Et fantastisk samarbejde! Tak for hurtige svar, professionelt arbejde og hjælp med vedligeholdelsen af hjemmesiden.",
+                        "no": "Et flott samarbeid! Takk for raske tilbakemeldinger, profesjonelt arbeid og hjelp med vedlikehold av nettsiden.",
+                        "sv": "Ett fantastiskt samarbete! Tack för snabb återkoppling, professionellt arbete och hjälp med underhållet av webbplatsen.",
+                        "fi": "Hienoa yhteistyötä! Kiitos nopeasta yhteydenpidosta, ammattimaisesta työstä ja avusta verkkosivuston ylläpidossa.",
+                        "is": "Frábært samstarf! Takk fyrir skjót viðbrögð, fagleg vinnubrögð og aðstoð við viðhald vefsíðunnar."
+                    }
+                },
+                {
+                    "name": "GKI Engineering",
+                    "company": "",
+                    "text": "Great service and a professional approach. Thank you for the support with our website and ongoing maintenance.",
+                    "language": "en",
+                    "rating": 0,
+                    "approved": true,
+                    "translations": {
+                        "lv": "Lielisks serviss un profesionāla pieeja. Paldies par atbalstu mūsu mājaslapai un tās turpmākajai uzturēšanai.",
+                        "ru": "Отличный сервис и профессиональный подход. Спасибо за помощь с нашим сайтом и его дальнейшей поддержкой.",
+                        "fr": "Un excellent service et une approche professionnelle. Merci pour votre aide avec notre site et sa maintenance continue.",
+                        "es": "Un servicio excelente y un enfoque profesional. Gracias por el apoyo con nuestra web y su mantenimiento continuo.",
+                        "de": "Toller Service und ein professioneller Ansatz. Vielen Dank für die Unterstützung bei unserer Website und deren laufender Pflege.",
+                        "pl": "Świetna obsługa i profesjonalne podejście. Dziękujemy za wsparcie naszej strony i jej bieżące utrzymanie.",
+                        "lt": "Puikus aptarnavimas ir profesionalus požiūris. Ačiū už pagalbą su mūsų svetaine ir nuolatinę jos priežiūrą.",
+                        "et": "Suurepärane teenindus ja professionaalne lähenemine. Täname abi eest meie veebilehe ja selle pideva hooldusega.",
+                        "da": "Fantastisk service og en professionel tilgang. Tak for hjælpen med vores hjemmeside og den løbende vedligeholdelse.",
+                        "no": "Flott service og en profesjonell tilnærming. Takk for hjelpen med nettsiden vår og det løpende vedlikeholdet.",
+                        "sv": "Utmärkt service och ett professionellt bemötande. Tack för hjälpen med vår webbplats och det löpande underhållet.",
+                        "fi": "Erinomaista palvelua ja ammattimainen ote. Kiitos avusta verkkosivustomme ja sen jatkuvan ylläpidon kanssa.",
+                        "is": "Frábær þjónusta og fagleg nálgun. Takk fyrir aðstoðina við vefsíðuna okkar og áframhaldandi viðhald hennar."
+                    }
+                },
+                {
+                    "name": "O&J Cars",
+                    "company": "",
+                    "text": "A great experience! Friendly communication, practical advice and reliable website support.",
+                    "language": "en",
+                    "rating": 0,
+                    "approved": true,
+                    "translations": {
+                        "lv": "Lieliska pieredze! Draudzīga saziņa, praktiski padomi un uzticams mājaslapas atbalsts.",
+                        "ru": "Отличный опыт! Доброжелательное общение, практичные советы и надёжная поддержка сайта.",
+                        "fr": "Une excellente expérience ! Une communication conviviale, des conseils pratiques et une assistance fiable pour le site.",
+                        "es": "¡Una gran experiencia! Comunicación cercana, consejos prácticos y soporte fiable para la web.",
+                        "de": "Eine tolle Erfahrung! Freundliche Kommunikation, praktische Beratung und zuverlässige Website-Unterstützung.",
+                        "pl": "Świetne doświadczenie! Przyjazna komunikacja, praktyczne porady i niezawodne wsparcie strony.",
+                        "lt": "Puiki patirtis! Malonus bendravimas, praktiški patarimai ir patikima svetainės priežiūra.",
+                        "et": "Suurepärane kogemus! Sõbralik suhtlus, praktilised nõuanded ja usaldusväärne veebilehe tugi.",
+                        "da": "En rigtig god oplevelse! Venlig kommunikation, praktiske råd og pålidelig hjælp til hjemmesiden.",
+                        "no": "En flott opplevelse! Vennlig kommunikasjon, praktiske råd og pålitelig hjelp med nettsiden.",
+                        "sv": "En fantastisk upplevelse! Trevlig kommunikation, praktiska råd och pålitlig hjälp med webbplatsen.",
+                        "fi": "Hieno kokemus! Ystävällistä viestintää, käytännöllisiä neuvoja ja luotettavaa verkkosivuston tukea.",
+                        "is": "Frábær upplifun! Vinaleg samskipti, hagnýt ráð og áreiðanleg aðstoð við vefsíðuna."
+                    }
+                }
+            ]
+        },
         "defaultLang": "en",
         "languages": [
             {
@@ -5280,7 +5421,7 @@
                     "Product UX",
                     "Responsive UI"
                 ],
-                "url": "https://new.thermodul.eu",
+                "url": "https://www.thermodul.eu/",
                 "linkText": "View development site",
                 "alt": "New Thermodul WordPress product website development screenshot",
                 "previewType": "screenshot",
@@ -7037,7 +7178,7 @@
         "social": [
             {
                 "label": "Facebook",
-                "url": "https://www.facebook.com/",
+                "url": "https://www.facebook.com/profile.php?id=61598331773216",
                 "icon": "bi bi-facebook"
             },
             {
@@ -7047,7 +7188,7 @@
             },
             {
                 "label": "LinkedIn",
-                "url": "https://www.linkedin.com/",
+                "url": "https://www.linkedin.com/company/147177195/",
                 "icon": "bi bi-linkedin"
             },
             {
@@ -7143,12 +7284,12 @@
         "social": [
             {
                 "label": "Facebook",
-                "url": "https://www.facebook.com/raivis.kalnins",
+                "url": "https://www.facebook.com/profile.php?id=61598331773216",
                 "icon": "bi bi-facebook"
             },
             {
                 "label": "LinkedIn",
-                "url": "https://www.linkedin.com/in/rkalnins/",
+                "url": "https://www.linkedin.com/company/147177195/",
                 "icon": "bi bi-linkedin"
             },
             {

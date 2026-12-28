@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.73';
+    window.__digitalPulseUiBuild='0.11.109';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -9,6 +9,8 @@
     window.addEventListener('appinstalled',()=>{ window.__lpcmsInstallPrompt=null; window.dispatchEvent(new CustomEvent('lpcms:install-ready')); });
     const rootEl = document.getElementById('root');
     const rootDataset = document.documentElement?.dataset || {};
+    const CONTENT_GROUPS = JSON.parse(rootDataset.dpGroups || '{}');
+    const SECTION_IDS = {wpThemes:'wp-themes',contentList:'content-list',adminShowcase:'admin-tools',demoIntake:'demo-request'};
     const configLanguages = String(rootDataset.lpcmsLangs||'en').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).map(code=>({code,label:code.toUpperCase(),name:code.toUpperCase()}));
     const CLIENT_CONFIG = {
       basePath:String(rootDataset.lpcmsBase||''),
@@ -81,6 +83,12 @@
       return pathname+location.search+location.hash;
     }
     function internalHref(lang,href){ if(typeof href!=='string'||!href||href.startsWith('#')||/^(?:https?:|mailto:|tel:|javascript:)/i.test(href))return href; if(!href.startsWith('/'))return href; const code=String(lang||DEFAULT_LANG).toLowerCase(); const base=CMS_BASE_PATH||''; let rel=href; if(base&&rel.startsWith(base+'/'))rel=rel.slice(base.length); const parts=rel.split('/').filter(Boolean); if(parts.length&&LANGUAGE_CODES.includes(String(parts[0]).toLowerCase()))parts.shift(); const pref=code===DEFAULT_LANG?[]:[code]; let out=((base||'')+'/'+[...pref,...parts].join('/')).replace(/\/+/g,'/')||'/'; if(href.endsWith('/')&&out!=='/'&&!out.endsWith('/'))out+='/'; return out; }
+    function sectionHref(lang,hash){
+      const id=String(hash||'').replace(/^#/,'');
+      if(id==='home')return internalHref(lang,'/');
+      const slug=Object.keys(CONTENT_GROUPS).find(key=>CONTENT_GROUPS[key].some(section=>(SECTION_IDS[section]||section)===id));
+      return slug?internalHref(lang,'/page/'+slug)+'#'+id:hash;
+    }
 
     const LPCMS_DEMO_PRODUCTS = [];
     const initialBoot = { ok:true, admin:false, email:'', csrf:'', route:null, server:null, lang:SERVER_LANG, data: seed };
@@ -88,7 +96,7 @@
     function cls(...xs){ return xs.filter(Boolean).join(' '); }
     function get(obj, path){ return String(path).split('.').reduce((o,k)=> o && o[k] !== undefined ? o[k] : undefined, obj); }
     function set(obj, path, val){ const keys=String(path).split('.'); const copy=Array.isArray(obj)?[...obj]:{...obj}; let cur=copy; keys.forEach((k,i)=>{ if(i===keys.length-1){cur[k]=val;return;} cur[k]=Array.isArray(cur[k])?[...cur[k]]:{...cur[k]}; cur=cur[k]; }); return copy; }
-    const LOCALIZED_CONTENT_ROOTS=new Set(['header','hero','about','stats','features','services','wpThemes','process','gallery','apps','testimonials','cards','contentList','team','growth','industries','logos','products','booking','adminShowcase','pricing','demoIntake','blog','faq','contact','cta','footer','chatbot','pages']);
+    const LOCALIZED_CONTENT_ROOTS=new Set(['header','hero','homeOverview','about','stats','features','services','wpThemes','process','gallery','apps','testimonials','cards','contentList','team','growth','industries','logos','products','booking','adminShowcase','pricing','demoIntake','blog','faq','contact','cta','footer','chatbot','pages']);
     const LOCALIZED_CONTENT_LEAVES=new Set(['title','subtitle','text','body','label','role','badge','buttonText','excerpt','question','answer','description','caption','heading','subheading','placeholder','confirmationText','welcome','welcomeMessage','fallback','message','instructions','address','hours','cartTitle','buyButtonText','quoteButtonText','cartButtonText','checkoutButtonText','discountLabel','suggestedQuestions','copy','period','formButtonText','thankYou','acceptText','declineText','eyebrow','alt','name','logoText','price','secondaryPrice','features','shortName','offlineMessage','domainTitle','domainText','tableTitle','tableSubtitle','ease','preheader','superAdminTitle','superAdminText','noteTitle','noteText','ukNote','footerText','moreLabel','allAppsLabel']);
     function isLocalizableContentPath(path){
       const parts=String(path||'').split('.').filter(Boolean); if(!parts.length||parts.includes('i18n'))return false;
@@ -417,6 +425,7 @@
       const [notice,setNotice] = useState('');
       const [dirty,setDirty] = useState(false);
       const [savePrompt,setSavePrompt] = useState(null);
+      const [showScrollUp,setShowScrollUp] = useState(()=>window.scrollY>200);
       const admin = boot.admin;
       const csrf = boot.csrf;
       const theme = data.settings.theme || {};
@@ -428,7 +437,8 @@
         const next=languageUrl(code); if(next!==location.pathname+location.search+location.hash){location.assign(next);return;} setLangState(code);
       }
       function t(text){ return translatedText(lang,text); }
-      function href(v){ return internalHref(lang,v); }
+      function href(v){ return typeof v==='string'&&v.startsWith('#')?sectionHref(lang,v):internalHref(lang,v); }
+      useEffect(()=>{const update=()=>setShowScrollUp(window.scrollY>200);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
 
       useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
       useEffect(()=>{ const early=window.__dpSiteRequest; delete window.__dpSiteRequest; (early?early.then(r=>r||fetch('?api=site',{cache:'no-store'})):fetch('?api=site',{cache:'no-store'})).then(r=>cmsResponseJson(r)).then(j=>{ if(!j.ok)throw new Error(j.error||'Could not load site data.'); if(j.i18n&&typeof j.i18n==='object'){ Object.keys(I18N).forEach(k=>delete I18N[k]); Object.assign(I18N,j.i18n); } setBoot(j); setData(j.data); if(j.lang&&LANGUAGE_CODES.includes(String(j.lang).toLowerCase()))setLangState(String(j.lang).toLowerCase()); setBootReady(true); }).catch(err=>{ const message=err?.message||'Could not load site data.'; console.error('LPCMS API boot failed:',err); setBootError(message); setBootReady(true); }); }, []);
@@ -436,6 +446,27 @@
         function scrollHash(behavior='auto'){const raw=String(location.hash||'').replace(/^#/,'');if(!raw)return false;let id=raw;try{id=decodeURIComponent(raw)}catch(e){}const target=document.getElementById(id);if(!target)return false;const header=document.querySelector('.site-header');const offset=(header?.getBoundingClientRect().height||0)+10;const top=Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset);window.scrollTo({top,behavior});return true;}
         const run=()=>{if(location.hash)scrollHash('auto')};requestAnimationFrame(()=>{run();setTimeout(run,80);setTimeout(run,350)});const onHash=()=>requestAnimationFrame(()=>scrollHash('smooth'));window.addEventListener('hashchange',onHash);return()=>window.removeEventListener('hashchange',onHash);
       },[lang,data.version]);
+      useEffect(()=>{
+        if(!bootReady||bootError)return;
+        const redirectMissingHash=()=>{
+          const hash=location.hash;
+          if(!hash||document.getElementById(hash.slice(1)))return;
+          const target=sectionHref(lang,hash);
+          if(target!==hash&&target!==location.pathname+hash)location.assign(target);
+        };
+        const onClick=e=>{
+          const link=e.target.closest?.('a[href^="#"]');
+          if(!link||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+          const hash=link.getAttribute('href');
+          if(!hash||hash==='#'||document.getElementById(hash.slice(1)))return;
+          const target=sectionHref(lang,hash);
+          if(target!==hash){e.preventDefault();location.assign(target);}
+        };
+        redirectMissingHash();
+        document.addEventListener('click',onClick);
+        window.addEventListener('hashchange',redirectMissingHash);
+        return()=>{document.removeEventListener('click',onClick);window.removeEventListener('hashchange',redirectMissingHash);};
+      },[bootReady,bootError,lang]);
       useEffect(()=>{ document.documentElement.style.setProperty('--cms-brand', theme.brand || '#0d6efd'); document.documentElement.style.setProperty('--cms-brand2', theme.brand2 || '#6610f2'); document.documentElement.style.setProperty('--cms-accent', theme.accent || '#20c997'); document.documentElement.style.setProperty('--cms-text', theme.text || '#1f2937'); document.documentElement.style.setProperty('--cms-muted', theme.muted || '#6b7280'); document.documentElement.style.setProperty('--cms-bg', theme.bg || '#fff'); document.documentElement.style.setProperty('--cms-soft', theme.softBg || '#f6f8fb'); document.documentElement.style.setProperty('--cms-radius', theme.radius || '22px'); }, [theme]);
       useEffect(()=>{ if(window.AOS) window.AOS.init({once:true,duration:700}); }, []);
       useEffect(()=>{ const nodes=[...document.querySelectorAll('.reveal-section')]; if(!nodes.length)return; if(!('IntersectionObserver' in window)){nodes.forEach(el=>el.classList.add('is-visible'));return;} const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');io.unobserve(entry.target);}}),{threshold:.08,rootMargin:'0px 0px -7% 0px'}); nodes.forEach(el=>io.observe(el)); return()=>io.disconnect(); }, [lang,data.settings?.sectionOrder,data.settings?.sectionPatterns]);
@@ -479,15 +510,21 @@
       async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf},body:JSON.stringify(data)}); const j=await cmsResponseJson(r); if(j.ok){setData(j.data);setDirty(false);if(!silent)setNotice('Saved to data.json');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
       const api = {data,setData,update,updateLocalized,localizedPath:(path)=>localizedDataPath(path,lang),localizedValue,replace,Editable,admin,t,href,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
-      const sectionRegistry={hero:Hero,about:About,stats:Stats,features:FeatureBlocks,services:Services,wpThemes:WpThemes,process:Process,gallery:Gallery,apps:DigitalPulseApps,testimonials:Testimonials,cards:ImageCards,contentList:ContentList,team:TeamLead,growth:GrowthMarketing,industries:Industries,logos:LogoStrip,products:Products,booking:Booking,adminShowcase:AdminShowcase,pricing:Pricing,demoIntake:DemoIntake,blog:Blog,faq:FAQ,contact:Contact,cta:CTA};
-      const defaultSectionOrder=Object.keys(sectionRegistry); const savedOrder=Array.isArray(data.settings?.sectionOrder)?data.settings.sectionOrder:defaultSectionOrder; const sectionOrder=[...new Set([...savedOrder.filter(x=>sectionRegistry[x]),...defaultSectionOrder.filter(x=>!savedOrder.includes(x))])];
+      const sectionRegistry={hero:PreviewHero,about:About,stats:Stats,features:FeatureBlocks,services:Services,wpThemes:WpThemes,process:Process,gallery:Gallery,apps:DigitalPulseApps,testimonials:Testimonials,cards:ImageCards,contentList:ContentList,team:TeamLead,growth:GrowthMarketing,industries:Industries,logos:LogoStrip,products:Products,booking:Booking,adminShowcase:AdminShowcase,pricing:Pricing,demoIntake:DemoIntake,blog:Blog,faq:FAQ,contact:Contact,cta:CTA};
+      const groupSections=boot.route?.item?.dpSections;
+      const isHome=!boot.route?.item;
+      const visibleSections=Array.isArray(groupSections)?groupSections:(isHome?['hero','contact']:[]);
       return h(InlineEditContext.Provider,{value:{data,admin,update,requestSavePrompt,csrf,setNotice,lang}},
         h(Header,{api}),
-        boot.route?.item && h(RoutePage,{api,route:boot.route}),
-        ...sectionOrder.map((key,sectionIndex)=>{const Comp=sectionRegistry[key];if(!Comp||!data[key]?.enabled)return null;const pattern=String(data.settings?.sectionPatterns?.[key]||'1');const reveal=key==='hero'?'':(sectionIndex%2===0?' reveal-section reveal-left':' reveal-section reveal-right');return h('div',{key,className:'section-pattern-'+pattern+reveal},h(Comp,{api}));}),
-        !boot.route?.item && window.DigitalPulseReviews && h(window.DigitalPulseReviews,{api}),
+        h('main',{id:'main-content'},
+          boot.route?.item && !groupSections && h(RoutePage,{api,route:boot.route}),
+          groupSections && h('div',{className:'dp-page-intro'},h(Container,{api},h('h1',null,translate(api,boot.route.item,'title')),h('p',null,translate(api,boot.route.item,'excerpt')))),
+          boot.route?.item?.dpDirectory && h(SectionDirectory,{api}),
+          ...visibleSections.map(key=>{const Comp=sectionRegistry[key];if(!Comp||!data[key]?.enabled)return null;const pattern=String(data.settings?.sectionPatterns?.[key]||'1');return h(React.Fragment,{key},h('div',{id:key==='cta'?'cta':undefined,className:'section-pattern-'+pattern},h(Comp,{api,home:isHome})),isHome&&key==='hero'&&h(HomeOverview,{api}));}),
+          isHome && window.DigitalPulseReviews && h(window.DigitalPulseReviews,{api})
+        ),
         h(Footer,{api}),
-        h('button',{type:'button',className:'btn-cms scroll-up','aria-label':api.t('Scroll to top'),onClick:()=>scrollTo({top:0,behavior:'smooth'})},'↑'),
+        showScrollUp && h('button',{type:'button',className:'btn-cms scroll-up','aria-label':api.t('Scroll to top'),onClick:()=>scrollTo({top:0,behavior:'smooth'})},'↑'),
         data.products?.basketEnabled && quoteItems.length>0 && h('button',{className:'btn-cms basket-btn quote-floating',onClick:()=>setModal({type:'basket'})}, icon('bi bi-bag'), ' Quote ', h('span',{className:'basket-count'},quoteItems.length)),
         data.products?.shopEnabled && data.products?.cartEnabled && shopCartItems.length>0 && h('button',{className:'btn-cms basket-btn cart-floating',onClick:()=>setModal({type:'cart'})}, icon('bi bi-cart3'), ' Cart ', h('span',{className:'basket-count'},shopCartItems.length)),
         admin && h(AdminPanel,{api,open:adminOpen,onClose:()=>setAdminOpen(false)}),
@@ -510,11 +547,31 @@
     }
 
     function translate(api,obj,key){ const raw=obj?.i18n?.[api.lang]?.[key] ?? obj?.[key] ?? ''; return api.t(raw); }
+
+    function SectionDirectory({api}){
+      const columns=[
+        {label:'Services',groups:['solutions']},
+        {label:'Portfolio',groups:['our-work','about-us']},
+        {label:'Contact',groups:['pricing','insights','questions','get-in-touch']}
+      ];
+      return h('section',{className:'dp-directory'},h(Container,{api},h('div',{className:'dp-directory-grid'},
+        columns.map(column=>h('div',{key:column.label},h('h2',null,api.t(column.label)),
+          column.groups.flatMap(group=>(CONTENT_GROUPS[group]||[]).filter(section=>api.data[section]?.enabled).map(section=>{
+            const title=api.localizedValue(section+'.title')||api.t(section);
+            const anchor=SECTION_IDS[section]||section;
+            return h('a',{key:section,href:api.href('/page/'+group)+'#'+anchor},title,' ↗');
+          }))
+        ))
+      )));
+    }
+
+    const {PreviewHero,HomeOverview}=window.DigitalPulseHome({h,useState,useEffect,Container,mediaUrl,icon,HeroParticles});
+
     function RoutePage({api,route}){ const item=route.item||{}; const group=route.group||'pages'; const path=`${group}.items.${route.index}`; const E=api.Editable; const isProduct=group==='products'; const price=api.productPriceValue(item); const mode=price<=0?'quote':String(item.purchaseMode||api.data.products?.defaultPurchaseMode||'quote'); const showBuy=isProduct&&mode==='checkout'&&api.data.products?.showBuyButton&&item.buyButton!==false&&price>0; const showQuote=isProduct&&mode==='quote'&&api.data.products?.showQuoteButton&&item.quoteButton!==false; return h('section',{className:'section cms-soft'}, h(Container,{api}, h('article',{className:'cms-card mx-auto',style:{maxWidth:980}}, h('div',{className:'eyebrow text-primary fw-bold mb-2'}, isProduct?'Product':group==='blog'?'Blog':'Page'), h(EditableImage,{api,path:path+'.image',alt:item.title||'',className:'admin-image-field mb-4',hideWhenEmpty:true,eager:true}), h(E,{path:path+'.title',tag:'h1',className:'display-5 fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductPrice,{api,item,path}), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h('div',{className:'product-actions'}, showBuy&&(item.checkoutUrl?h('a',{className:'btn-cms',href:item.checkoutUrl,target:'_blank',rel:'noopener noreferrer'},item.checkoutButtonText||api.data.products?.buyButtonText||'Checkout now'):h('button',{className:'btn-cms',onClick:()=>api.addToCart(item)},item.checkoutButtonText||api.data.products?.buyButtonText||'Checkout now')), showQuote&&h('button',{className:'btn-cms',onClick:()=>api.addToQuote(item)},api.data.products?.quoteButtonText||'Add to quote')), h('div',{className:'share-row'}, shareLinks(location.href,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))); }
     function Container({api,children,className=''}){ const grid=api.data.settings.theme.grid || 'container'; return h('div',{className:cls(grid,className)},children); }
     function SectionTitle({api,base}){ const E=api.Editable; const defaults={stats:'Highlights',features:'Features',services:'Services',wpThemes:'WordPress sector themes',process:'How it works',gallery:'Gallery',apps:'DigitalPulse apps',testimonials:'Testimonials',cards:'Highlights',contentList:'Details',team:'Team lead',growth:'Marketing, SEO & AI content',industries:'Industries',logos:'Trusted by',products:'Products',booking:'Booking',adminShowcase:'Admin & editing',pricing:'Pricing',demoIntake:'Free demo',blog:'Blog',faq:'FAQ',contact:'Contact'}; const fallback=api.t(defaults[base]||String(base||'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,m=>m.toUpperCase())); return h('div',{className:'section-title'}, h(E,{path:base+'.preheader',tag:'div',className:'eyebrow',placeholder:fallback}), h(E,{path:base+'.title',tag:'h2'}), h(E,{path:base+'.subtitle',tag:'p'})); }
 
-    function Header({api}){ const {data,setModal,lang,setLang,admin,update}=api; const [open,setOpen]=useState(false); const [langOpen,setLangOpen]=useState(false); const langRef=useRef(null); const E=api.Editable; const menu=data.header.menu||[]; const flagMap={en:'/assets/img/flags/gb.svg',lv:'/assets/img/flags/lv.svg',ru:'/assets/img/flags/ru.svg',fr:'/assets/img/flags/fr.svg',es:'/assets/img/flags/es.svg',de:'/assets/img/flags/de.svg',pl:'/assets/img/flags/pl.svg',lt:'/assets/img/flags/lt.svg',et:'/assets/img/flags/ee.svg',da:'/assets/img/flags/dk.svg',no:'/assets/img/flags/no.svg',sv:'/assets/img/flags/se.svg',fi:'/assets/img/flags/fi.svg',is:'/assets/img/flags/is.svg'}; const languageNames={en:'English',lv:'Latviešu',ru:'Русский',fr:'Français',es:'Español',de:'Deutsch',pl:'Polski',lt:'Lietuvių',et:'Eesti',da:'Dansk',no:'Norsk',sv:'Svenska',fi:'Suomi',is:'Íslenska'}; const languages=data.settings.languages||I18N.languages||[]; const activeLang=languages.find(l=>String(l.code).toLowerCase()===String(lang).toLowerCase())||{code:lang,label:String(lang||'EN').toUpperCase()}; useEffect(()=>{ if(!langOpen)return; const close=e=>{if(langRef.current&&!langRef.current.contains(e.target))setLangOpen(false)}; const esc=e=>{if(e.key==='Escape')setLangOpen(false)}; document.addEventListener('pointerdown',close);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',esc)}; },[langOpen]); useEffect(()=>{ if(!open)return; const prevBodyOverflow=document.body.style.overflow; const prevHtmlOverflow=document.documentElement.style.overflow; document.body.style.overflow='hidden'; document.documentElement.style.overflow='hidden'; const esc=e=>{if(e.key==='Escape')setOpen(false)}; const resize=()=>{if(window.innerWidth>=1200)setOpen(false)}; document.addEventListener('keydown',esc); window.addEventListener('resize',resize,{passive:true}); return()=>{document.removeEventListener('keydown',esc);window.removeEventListener('resize',resize);document.body.style.overflow=prevBodyOverflow;document.documentElement.style.overflow=prevHtmlOverflow}; },[open]); function chooseLanguage(code){setLangOpen(false);setLang(code)} function linkProps(it,mobile=false){const blank=it?.target==='_blank';return {className:mobile?'':'nav-linkx',href:api.href(it?.href||'#'),target:blank?'_blank':undefined,rel:blank?'noopener noreferrer':undefined,onClick:()=>setOpen(false)}} function renderMenu(items,mobile=false){ return h('ul',null,items.map((it,i)=>h('li',{key:i,className:!mobile&&it.children?.length?'has-sub':''}, h('a',linkProps(it,mobile), translate(api,it,'label'), it.children?.length? h('span',{className:'nav-chevron','aria-hidden':'true'}):null), it.children?.length?h('ul',{className:mobile?'mobile-submenu':'submenu'},it.children.map((c,j)=>h('li',{key:j},h('a',linkProps(c,mobile),translate(api,c,'label'))))):null))); }
+    function Header({api}){ const {data,setModal,lang,setLang,admin,update}=api; const [open,setOpen]=useState(false); const [expanded,setExpanded]=useState(null); const [langOpen,setLangOpen]=useState(false); const langRef=useRef(null); const E=api.Editable; const menu=window.DigitalPulseNavigation.build(api); const flagMap={en:'/assets/img/flags/gb.svg',lv:'/assets/img/flags/lv.svg',ru:'/assets/img/flags/ru.svg',fr:'/assets/img/flags/fr.svg',es:'/assets/img/flags/es.svg',de:'/assets/img/flags/de.svg',pl:'/assets/img/flags/pl.svg',lt:'/assets/img/flags/lt.svg',et:'/assets/img/flags/ee.svg',da:'/assets/img/flags/dk.svg',no:'/assets/img/flags/no.svg',sv:'/assets/img/flags/se.svg',fi:'/assets/img/flags/fi.svg',is:'/assets/img/flags/is.svg'}; const languageNames={en:'English',lv:'Latviešu',ru:'Русский',fr:'Français',es:'Español',de:'Deutsch',pl:'Polski',lt:'Lietuvių',et:'Eesti',da:'Dansk',no:'Norsk',sv:'Svenska',fi:'Suomi',is:'Íslenska'}; const languages=data.settings.languages||I18N.languages||[]; const activeLang=languages.find(l=>String(l.code).toLowerCase()===String(lang).toLowerCase())||{code:lang,label:String(lang||'EN').toUpperCase()}; useEffect(()=>{ if(!langOpen)return; const close=e=>{if(langRef.current&&!langRef.current.contains(e.target))setLangOpen(false)}; const esc=e=>{if(e.key==='Escape')setLangOpen(false)}; document.addEventListener('pointerdown',close);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',esc)}; },[langOpen]); useEffect(()=>{ if(!open)return; const prevBodyOverflow=document.body.style.overflow; const prevHtmlOverflow=document.documentElement.style.overflow; document.body.style.overflow='hidden'; document.documentElement.style.overflow='hidden'; const esc=e=>{if(e.key==='Escape')setOpen(false)}; const resize=()=>{if(window.innerWidth>=1200)setOpen(false)}; document.addEventListener('keydown',esc); window.addEventListener('resize',resize,{passive:true}); return()=>{document.removeEventListener('keydown',esc);window.removeEventListener('resize',resize);document.body.style.overflow=prevBodyOverflow;document.documentElement.style.overflow=prevHtmlOverflow}; },[open]); function chooseLanguage(code){setLangOpen(false);setLang(code)} function renderMenu(items,mobile=false){return window.DigitalPulseNavigation.render({h,api,items,mobile,expanded,setExpanded,setOpen,translate});}
       const languagePicker=h('div',{className:'lang-picker',ref:langRef}, h('button',{className:'icon-btn lang-flag-btn',type:'button','aria-label':'Language: '+(languageNames[lang]||activeLang.name||activeLang.label||lang),'aria-haspopup':'menu','aria-expanded':langOpen?'true':'false',title:languageNames[lang]||activeLang.name||activeLang.label||lang,onClick:()=>setLangOpen(v=>!v)},h('img',{className:'flag-img',src:mediaUrl(flagMap[lang]||flagMap.en),alt:'',width:22,height:16,'aria-hidden':'true'})), langOpen&&h('div',{className:'lang-menu',role:'menu'},languages.map(l=>{const code=String(l.code||'').toLowerCase();return h('button',{key:code,type:'button',role:'menuitem',className:cls('lang-option',code===lang&&'active'),onClick:()=>chooseLanguage(code)},h('img',{className:'flag-img',src:mediaUrl(flagMap[code]||flagMap.en),alt:'',width:24,height:18,'aria-hidden':'true'}),h('span',null,l.name||languageNames[code]||l.label||code),h('span',{className:'lang-code'},code.toLowerCase()))}))); 
       const mobileMenu=open&&ReactDOM.createPortal(h(React.Fragment,null,
         h('button',{type:'button',className:'mobile-menu-backdrop','aria-label':api.t('Close menu')||'Close menu',onClick:()=>setOpen(false)}),
@@ -1424,7 +1481,7 @@
       );
     }
 
-    function Contact({api}){
+    function Contact({api,home}){
       const d=api.data.contact||{}, E=api.Editable;
       const info=[['phone','Phone','bi bi-telephone'],['email','Email','bi bi-envelope'],['hours','Hours','bi bi-clock']];
       const socials=(d.social||api.data.footer?.social||[]).filter(s=>s&&s.url); const locations=d.locations||[];
@@ -1440,7 +1497,8 @@
       );
       const box=h('div',{className:'contact-box'},locationCards,details,actions,socialRow);
       const map=h(DeliveryMap,{locations});
-      return h('section',{id:'contact',className:'section'},h(Container,{api},h(SectionTitle,{api,base:'contact'}),h('div',{className:'row g-4 contact-layout'},h('div',{className:'col-lg-8'},h('div',{className:'delivery-map-shell'},map)),h('div',{className:'col-lg-4'},box))));
+      const heading=home&&api.data.homeOverview?.contact?h('div',{className:'section-title'},h(E,{path:'contact.preheader',tag:'div',className:'eyebrow'}),h(E,{path:'homeOverview.contact.title',tag:'h2'}),h(E,{path:'homeOverview.contact.subtitle',tag:'p'})):h(SectionTitle,{api,base:'contact'});
+      return h('section',{id:'contact',className:'section'},h(Container,{api},heading,h('div',{className:'row g-4 contact-layout'},h('div',{className:'col-lg-8'},h('div',{className:'delivery-map-shell'},map)),h('div',{className:'col-lg-4'},box))));
     }
 
     function CTA({api}){ const E=api.Editable; return h('section',{className:'section'}, h(Container,{api}, h('div',{className:'cta text-center'}, h(E,{path:'cta.title',tag:'h2',className:'display-6 fw-bold'}), h(E,{path:'cta.text',tag:'div',html:true,className:'lead'}), h('button',{className:'btn-ghost',onClick:()=>api.setModal({type:'form'})}, h(E,{path:'cta.buttonText'}))))); }
