@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.126';
+    window.__digitalPulseUiBuild='0.11.127';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -1415,10 +1415,14 @@
       );
     }
 
+    function isPlaceholderSocial(social){
+      return /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/?(?:[?#].*)?$/i.test(String(social?.url||'').trim());
+    }
+
     function Contact({api,home}){
       const d=api.data.contact||{}, E=api.Editable;
       const info=[['phone','Phone','bi bi-telephone'],['email','Email','bi bi-envelope'],['hours','Hours','bi bi-clock']];
-      const socials=(d.social||api.data.footer?.social||[]).filter(s=>s&&s.url); const locations=d.locations||[];
+      const socials=(d.social||api.data.footer?.social||[]).filter(s=>s&&s.url&&!isPlaceholderSocial(s)); const locations=d.locations||[];
       const locationCards=locations.length?h('div',{className:'contact-locations'},locations.map((loc,i)=>h('div',{className:'contact-location-card',key:i},
         h('span',{'aria-hidden':'true'},icon(loc.icon||'bi bi-geo-alt-fill')),
         h('div',null,h(E,{path:`contact.locations.${i}.region`,tag:'strong'}),h(E,{path:`contact.locations.${i}.city`,tag:'b'}),h(E,{path:`contact.locations.${i}.text`,tag:'small'}))
@@ -1468,7 +1472,7 @@
               h('div',{className:'footer-app-badges'},installBadge('android'),installBadge('apple'))
             ),
             h('div',{className:'footer-socials','aria-label':api.t('Social media')},
-              (d.social||[]).map((s,i)=>{
+              (d.social||[]).filter(s=>!isPlaceholderSocial(s)).map((s,i)=>{
                 const label=api.t(translate(api,s,'label')||'Social media');
                 const safeUrl=/^https:\/\/[^\s]+$/i.test(String(s.url||''))?s.url:'#';
                 return h('a',{key:i,href:safeUrl,target:safeUrl==='#'?undefined:'_blank',rel:safeUrl==='#'?undefined:'noopener noreferrer',className:cls('footer-social-link',s.iconImage&&'footer-social-image-link'),'aria-label':label,title:label},s.iconImage?h('img',{src:mediaUrl(s.iconImage),alt:'',loading:'lazy',decoding:'async',width:23,height:23}):icon(s.icon));
@@ -1651,13 +1655,16 @@
 
     function FormModal({api,modal,onClose}){
       const initialMessage=modal?.message || (modal?.formType==='quote'?api.quoteMessage():'');
-      const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage});
+      const agencyService='Agency & White-label Partnership';
+      const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage,service:modal?.service||''});
       const [msg,setMsg]=useState(''); const [captcha,setCaptcha]=useState(''); const [captchaReset,setCaptchaReset]=useState(0); const hc=api.data.settings.hcaptcha||{};
+      const services=(api.data.services?.items||[]).map((item,i)=>api.localizedValue(`services.items.${i}.title`)||item.title).filter(Boolean);
+      if(!services.includes(agencyService))services.push(agencyService);
       async function submit(e){
         e.preventDefault(); setMsg('Sending...');
         const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:captcha,type:modal?.formType||'contact'})});
         const j=await cmsResponseJson(r); setMsg(j.error||j.message||'Sent');
-        if(j.ok){ setForm({name:'',email:'',phone:'',message:''}); setCaptcha(''); setCaptchaReset(v=>v+1); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart(); }
+        if(j.ok){ setForm({name:'',email:'',phone:'',message:'',service:''}); setCaptcha(''); setCaptchaReset(v=>v+1); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart(); }
       }
       const sendLabel=modal?.formType==='order'?(api.data.products?.checkoutButtonText||'Send order'):(modal?.formType==='quote'?'Send quote request':'Send');
       return h('div',{className:'cms-modal-backdrop',onClick:onClose},
@@ -1667,6 +1674,7 @@
             h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))
           ),
           ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})),
+          !modal?.formType&&h('label',{className:'form-label w-100 mb-3'},api.t('Service'),h('select',{className:'form-select',value:form.service,onChange:e=>setForm({...form,service:e.target.value})},h('option',{value:''},'—'),form.service&&!services.includes(form.service)&&h('option',{value:form.service},form.service),services.map((service,i)=>h('option',{key:i,value:service},service===agencyService?api.t(service):service)))),
           h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}),
           h(HCaptchaWidget,{api,onToken:setCaptcha,resetKey:captchaReset,className:'hcaptcha-wrap mb-3'}),
           h('button',{className:'btn-cms w-100',disabled:hc.enabled&&!captcha},sendLabel),

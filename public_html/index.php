@@ -45,7 +45,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.126');
+define('CMS_VERSION', '0.11.127');
 define('DATA_FILE', __DIR__ . '/data.json');
 require_once __DIR__ . '/lpcms-storage.php';
 require_once __DIR__ . '/lpcms-graphql.php';
@@ -468,6 +468,11 @@ function cms_default_data(): array {
     ],
     'hero' => [
       'enabled' => true,
+      'marketing' => [
+        'enabled' => true,
+        'text' => 'Powered by experience. Enhanced by AI.',
+        'i18n' => ['lv' => ['text' => 'Pieredze, ko papildina mākslīgais intelekts.']],
+      ],
       'lpcmsSlide' => [
         'enabled' => true,
         'title' => 'LPCMS — your website, made simple',

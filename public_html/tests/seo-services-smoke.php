@@ -14,9 +14,14 @@ function cms_active_theme_assets(array $cms): array { return []; }
 function dp_loc_org_graph(array $cms): array { return ['@id'=>'https://example.test/site/#organization']; }
 function dp_loc_path(array $cms,string $lang,string $slug=''): string { return '/site/'.($lang==='lv'?'lv/':'').'locations/'; }
 function cms_current_language(array $cms): string { return 'en'; }
+function cms_localized_value(array $cms,array $item,string $key,?string $lang=null,$fallback='') { return $item['i18n'][$lang][$key]??$item[$key]??$fallback; }
 require dirname(__DIR__).'/seo-public.php';
 
-$cms=['languages'=>['en','lv'],'blog'=>['enabled'=>false,'items'=>[]]];
+$cms=['languages'=>['en','lv'],'blog'=>['enabled'=>false,'items'=>[]], 'gallery'=>['enabled'=>true,'items'=>[
+    ['title'=>'Warehouse Central','url'=>'https://example.test/warehouse'],
+    ['title'=>'GKI Maintenance Reports','url'=>'https://example.test/gki'],
+    ['title'=>'AM Jonis','url'=>'https://example.test/jonis','enabled'=>false],
+]]];
 if(($argv[1]??'')==='render'){
     $lang=$argv[2];$slug=$argv[3];
     $_SERVER['REQUEST_METHOD']='GET';
@@ -49,6 +54,12 @@ foreach(['ai-integration-automation','agency-white-label-partnerships'] as $slug
         check(str_contains($html,'id="dp-service-header-react"')&&str_contains($html,'id="dp-service-footer-react"'),'Shared header and footer mount points');
         check(substr_count($html,'class="dp-seo-section"')===count($services[$slug]['sections']),'Each service section is rendered as a card');
         check(str_contains($html,'class="dp-seo-related-list"'),'Related services list is rendered');
+        check(str_contains($html,'href="/site'.($lang==='lv'?'/lv':'').'/page/our-work#gallery"'),'Portfolio links use the real gallery route');
+        if($slug==='agency-white-label-partnerships'){
+            check(str_contains($html,'href="/site'.($lang==='lv'?'/lv':'').'/page/get-in-touch?enquiry=agency#contact"'),'Agency CTA opens the prefilled enquiry');
+            check(str_contains($html,'https://example.test/warehouse')&&str_contains($html,'https://example.test/gki'),'Published portfolio projects are shown');
+            check(!str_contains($html,'https://example.test/jonis'),'Disabled portfolio projects are not shown');
+        }
         foreach($services as $key=>$entry){
             if($key===$slug)continue;
             $linkLang=$lang==='lv'&&in_array('lv',dp_seo_service_languages($cms,$entry),true)?'lv':'en';

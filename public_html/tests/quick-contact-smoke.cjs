@@ -23,6 +23,8 @@ const context = {
   useRef: () => ({current: null}),
   useEffect: () => {},
   mediaUrl: value => value,
+  location: {pathname: '/'},
+  AGENCY_SERVICE: 'Agency & White-label Partnership',
   trackContact: (data, method) => events.push(method)
 };
 vm.runInNewContext(source.slice(start, end) + '\nthis.render = QuickContact; this.targets = contactTargets;', context);
@@ -70,6 +72,43 @@ state[0] = true;
 render().children[0].children[0].props.onClick();
 assert.equal(modal.type, 'form');
 assert.equal(state[0], false);
+assert.equal(modal.service, undefined);
+context.location.pathname = '/lv/services/agency-white-label-partnerships/';
+state[0] = true;
+render().children[0].children[0].props.onClick();
+assert.equal(modal.service, 'Agency & White-label Partnership');
+
+const socialStart = source.indexOf('    function isPlaceholderSocial(');
+vm.runInNewContext(source.slice(socialStart, start) + '\nthis.placeholder = isPlaceholderSocial;', context);
+assert.equal(context.placeholder({url: 'https://x.com/'}), true);
+assert.equal(context.placeholder({url: 'https://twitter.com?ref=site'}), true);
+assert.equal(context.placeholder({url: 'https://x.com/company'}), false);
+assert.equal(context.placeholder({url: 'https://example.com/'}), false);
+
+const formStart = source.indexOf('    function FormModal(');
+const formEnd = source.indexOf('    function InstallModal(', formStart);
+assert.ok(formStart >= 0 && formEnd > formStart);
+const formContext = {
+  h: context.h,
+  icon: context.icon,
+  useState: initial => [initial, () => {}],
+  HCaptchaWidget: () => null,
+  AGENCY_SERVICE: context.AGENCY_SERVICE
+};
+vm.runInNewContext(source.slice(formStart, formEnd) + '\nthis.render = FormModal;', formContext);
+const formApi = {
+  data: {settings: {hcaptcha: {}}, services: {items: [{title: 'WordPress'}]}},
+  localizedValue: () => 'WordPress',
+  t: value => value === context.AGENCY_SERVICE ? 'Translated agency' : value
+};
+const modalTree = formContext.render({api: formApi, modal: {service: context.AGENCY_SERVICE}, onClose: () => {}});
+const find = (node, type) => node && typeof node === 'object'
+  ? [...(node.type === type ? [node] : []), ...(node.children || []).flatMap(child => find(child, type))]
+  : [];
+const select = find(modalTree, 'select')[0];
+assert.equal(select.props.value, context.AGENCY_SERVICE);
+assert.equal(find(select, 'option').filter(option => option.props.value === context.AGENCY_SERVICE).length, 1);
+assert.equal(find(select, 'option').find(option => option.props.value === context.AGENCY_SERVICE).children[0], 'Translated agency');
 
 assert.equal(context.targets({details: {phone: '01234 567890'}}).whatsapp, '');
 assert.equal(context.targets({details: {phone: 'bad+12345678', email: 'bad'}}).phone, '');

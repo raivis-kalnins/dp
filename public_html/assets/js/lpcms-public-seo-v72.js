@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.126';
+    window.__digitalPulseUiBuild='0.11.127';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -31,6 +31,7 @@
       }
     }
     const CMS_BASE_PATH = String(CLIENT_CONFIG.basePath||'');
+    const AGENCY_SERVICE = 'Agency & White-label Partnership';
     const SERVER_LANG = String(CLIENT_CONFIG.serverLang||seed.settings?.defaultLang||'en').toLowerCase();
     const DEFAULT_LANG = String(seed.settings?.defaultLang||'en').toLowerCase();
     const LANGUAGE_CODES = (seed.settings?.languages||I18N.languages||[]).map(x=>String(x.code||'').toLowerCase()).filter(Boolean);
@@ -446,6 +447,14 @@
 
       useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
       useEffect(()=>{ const early=window.__dpSiteRequest; delete window.__dpSiteRequest; (early?early.then(r=>r||fetch('?api=site',{cache:'no-store'})):fetch('?api=site',{cache:'no-store'})).then(r=>cmsResponseJson(r)).then(j=>{ if(!j.ok)throw new Error(j.error||'Could not load site data.'); if(j.i18n&&typeof j.i18n==='object'){ Object.keys(I18N).forEach(k=>delete I18N[k]); Object.assign(I18N,j.i18n); } setBoot(j); setData(j.data); if(j.lang&&LANGUAGE_CODES.includes(String(j.lang).toLowerCase()))setLangState(String(j.lang).toLowerCase()); setBootReady(true); }).catch(err=>{ const message=err?.message||'Could not load site data.'; console.error('LPCMS API boot failed:',err); setBootError(message); setBootReady(true); }); }, []);
+      useEffect(()=>{
+        if(!bootReady||bootError)return;
+        const url=new URL(location.href);
+        if(url.searchParams.get('enquiry')!=='agency')return;
+        setModal({type:'form',service:AGENCY_SERVICE});
+        url.searchParams.delete('enquiry');
+        history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+      },[bootReady,bootError]);
       useEffect(()=>{
         function scrollHash(behavior='auto'){const raw=String(location.hash||'').replace(/^#/,'');if(!raw)return false;let id=raw;try{id=decodeURIComponent(raw)}catch(e){}const target=document.getElementById(id);if(!target)return false;const header=document.querySelector('.site-header');const offset=(header?.getBoundingClientRect().height||0)+10;const top=Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset);window.scrollTo({top,behavior});return true;}
         const run=()=>{if(location.hash)scrollHash('auto')};requestAnimationFrame(()=>{run();setTimeout(run,80);setTimeout(run,350)});const onHash=()=>requestAnimationFrame(()=>scrollHash('smooth'));window.addEventListener('hashchange',onHash);return()=>window.removeEventListener('hashchange',onHash);
@@ -1501,6 +1510,10 @@
       );
     }
 
+    function isPlaceholderSocial(social){
+      return /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/?(?:[?#].*)?$/i.test(String(social?.url||'').trim());
+    }
+
     function contactTargets(contact){
       const phone=String(contact?.details?.phone||'').trim();
       const digits=phone.replace(/\D/g,'');
@@ -1557,7 +1570,7 @@
           )
         ),
         open&&h('nav',{id:'dp-quick-contact-menu',className:'dp-quick-contact-menu','aria-label':api.t('Contact us')},
-          h('button',{type:'button',className:'dp-quick-contact-action','aria-label':api.t('Open contact form'),title:api.t('Open contact form'),onClick:()=>{setOpen(false);api.setModal({type:'form'});}},icon('bi bi-envelope-paper')),
+          h('button',{type:'button',className:'dp-quick-contact-action','aria-label':api.t('Open contact form'),title:api.t('Open contact form'),onClick:()=>{setOpen(false);api.setModal({type:'form',...(/\/services\/agency-white-label-partnerships\/?$/.test(location.pathname)?{service:AGENCY_SERVICE}:{})});}},icon('bi bi-envelope-paper')),
           link('email','Email','bi bi-envelope'),
           link('phone','Phone','bi bi-telephone'),
           targets.whatsapp&&h('button',{type:'button',className:'dp-quick-contact-action dp-quick-contact-whatsapp','aria-label':api.t('WhatsApp'),title:api.t('WhatsApp'),onClick:()=>{setOpen(false);setChatOpen(true);}},icon('bi bi-whatsapp'))
@@ -1569,7 +1582,7 @@
     function Contact({api,home}){
       const d=api.data.contact||{}, E=api.Editable;
       const info=[['phone','Phone','bi bi-telephone'],['email','Email','bi bi-envelope'],['hours','Hours','bi bi-clock']];
-      const socials=(d.social||api.data.footer?.social||[]).filter(s=>s&&s.url); const locations=d.locations||[];
+      const socials=(d.social||api.data.footer?.social||[]).filter(s=>s&&s.url&&!isPlaceholderSocial(s)); const locations=d.locations||[];
       const locationCards=locations.length?h('div',{className:'contact-locations'},locations.map((loc,i)=>h('div',{className:'contact-location-card',key:i},
         h('span',{'aria-hidden':'true'},icon(loc.icon||'bi bi-geo-alt-fill')),
         h('div',null,h(E,{path:`contact.locations.${i}.region`,tag:'strong'}),h(E,{path:`contact.locations.${i}.city`,tag:'b'}),h(E,{path:`contact.locations.${i}.text`,tag:'small'}))
@@ -1627,7 +1640,7 @@
               h('div',{className:'footer-app-badges'},installBadge('android'),installBadge('apple'))
             ),
             h('div',{className:'footer-socials','aria-label':api.t('Social media')},
-              (d.social||[]).map((s,i)=>{
+              (d.social||[]).filter(s=>!isPlaceholderSocial(s)).map((s,i)=>{
                 const label=api.t(translate(api,s,'label')||'Social media');
                 const safeUrl=/^https:\/\/[^\s]+$/i.test(String(s.url||''))?s.url:'#';
                 return h('a',{key:i,href:safeUrl,target:safeUrl==='#'?undefined:'_blank',rel:safeUrl==='#'?undefined:'noopener noreferrer',className:cls('footer-social-link',s.iconImage&&'footer-social-image-link'),'aria-label':label,title:label},s.iconImage?h('img',{src:mediaUrl(s.iconImage),alt:'',loading:'lazy',decoding:'async',fetchPriority:'low',width:23,height:23}):icon(s.icon));
@@ -1813,6 +1826,7 @@
       const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage,service:modal?.service||''});
       const [msg,setMsg]=useState(''); const [busy,setBusy]=useState(false); const [captcha,setCaptcha]=useState(''); const [captchaReset,setCaptchaReset]=useState(0); const hc=api.data.settings.hcaptcha||{};
       const services=(api.data.services?.items||[]).map((item,i)=>api.localizedValue(`services.items.${i}.title`)||item.title).filter(Boolean);
+      if(!services.includes(AGENCY_SERVICE))services.push(AGENCY_SERVICE);
       async function submit(e){
         e.preventDefault(); if(busy)return; setBusy(true); setMsg('Sending...');
         try {
@@ -1834,7 +1848,7 @@
             h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))
           ),
           ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})),
-          !modal?.formType&&h('label',{className:'form-label w-100 mb-3'},api.t('Service'),h('select',{className:'form-select',value:form.service,onChange:e=>setForm({...form,service:e.target.value})},h('option',{value:''},'—'),form.service&&!services.includes(form.service)&&h('option',{value:form.service},form.service),services.map((service,i)=>h('option',{key:i,value:service},service)))),
+          !modal?.formType&&h('label',{className:'form-label w-100 mb-3'},api.t('Service'),h('select',{className:'form-select',value:form.service,onChange:e=>setForm({...form,service:e.target.value})},h('option',{value:''},'—'),form.service&&!services.includes(form.service)&&h('option',{value:form.service},form.service),services.map((service,i)=>h('option',{key:i,value:service},service===AGENCY_SERVICE?api.t(service):service)))),
           h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}),
           h(HCaptchaWidget,{api,onToken:setCaptcha,resetKey:captchaReset,className:'hcaptcha-wrap mb-3'}),
           h('button',{className:'btn-cms w-100',disabled:busy||(hc.enabled&&!captcha)},sendLabel),

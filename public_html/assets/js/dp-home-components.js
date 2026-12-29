@@ -54,6 +54,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
             h('div',{className:'dp-preview-copy'},
               h('div',{className:'dp-preview-market'},'UK & EU'),
               h(api.Editable,{path:'hero.slides.0.title',tag:'h1'}),
+              api.data.hero?.marketing?.enabled!==false&&api.localizedValue('hero.marketing.text')&&h(api.Editable,{path:'hero.marketing.text',tag:'p',className:'dp-preview-marketing'}),
               api.data.stats?.enabled!==false&&experienceIndex>=0&&h('p',{className:'dp-preview-experience'},h(api.Editable,{path:`stats.items.${experienceIndex}.number`,tag:'strong'}),' ',h(api.Editable,{path:`stats.items.${experienceIndex}.label`,tag:'span'})),
               h('div',{key:slide.path,className:'dp-preview-slide-copy'},
                 slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.title',tag:'h2'}):h('h2',null,title),

@@ -260,22 +260,22 @@ function dp_seo_services(): array {
         ],
         'agency-white-label-partnerships'=>[
             'title'=>'Agency & White-label Development Partnerships',
-            'intro'=>'DigitalPulse works with agencies and businesses on WordPress, WooCommerce and custom web application development.',
+            'intro'=>'DigitalPulse brings over 20 years of web development experience to agency and white-label partnerships across WordPress, WooCommerce, custom applications and AI automation.',
             'sections'=>[
-                'Flexible development support'=>'Discuss support for an existing project, a defined feature or ongoing technical work. The scope, responsibilities and communication process are agreed for each engagement.',
-                'WordPress and WooCommerce'=>'Work can include custom plugins, Gutenberg or ACF components, integrations, catalogue requirements and maintenance of existing websites.',
-                'Custom web applications'=>'PHP, React, APIs and business workflows can be scoped alongside the wider project team. Requirements, access and acceptance criteria are agreed before implementation.',
-                'Working together'=>'Share a brief, timescale and preferred collaboration model. Confidentiality, client communication and white-label arrangements can be discussed before work begins.',
+                'Flexible development support'=>'Work together on a defined project, individual features or long-term technical support. Scope, responsibilities and communication are agreed for each engagement.',
+                'WordPress and WooCommerce'=>'From Figma-to-WordPress development to custom plugins, Gutenberg or ACF components, integrations and maintenance of existing websites.',
+                'Applications and AI automation'=>'PHP, React, APIs and AI-assisted business workflows can be scoped alongside your team, with requirements, access and review agreed before implementation.',
+                'Confidential white-label collaboration'=>'Share a brief, timescale and preferred model. Confidentiality, an NDA, client communication and white-label arrangements can be discussed before work begins.',
             ],
             'blog'=>'custom-wordpress-business-website','blogTitle'=>'What a custom WordPress business website should include',
             'i18n'=>['lv'=>[
                 'title'=>'Izstrādes sadarbība aģentūrām un white-label partneriem',
-                'intro'=>'DigitalPulse sadarbojas ar aģentūrām un uzņēmumiem WordPress, WooCommerce un individuālu tīmekļa lietotņu izstrādē.',
+                'intro'=>'DigitalPulse piedāvā vairāk nekā 20 gadu tīmekļa izstrādes pieredzi aģentūru un white-label sadarbībai WordPress, WooCommerce, individuālu lietotņu un MI automatizācijas projektos.',
                 'sections'=>[
-                    'Elastīgs izstrādes atbalsts'=>'Pārrunāsim atbalstu esošam projektam, konkrētai funkcijai vai ilgtermiņa tehniskajiem darbiem. Par darbu apjomu, atbildību un saziņu vienojamies katrā projektā.',
-                    'WordPress un WooCommerce'=>'Darbi var ietvert pielāgotus spraudņus, Gutenberg vai ACF komponentes, integrācijas, kataloga prasības un esošu vietņu uzturēšanu.',
-                    'Individuālas tīmekļa lietotnes'=>'PHP, React, API un uzņēmuma darba procesus var plānot kopā ar projekta komandu. Pirms īstenošanas vienojamies par prasībām, piekļuvi un pieņemšanas kritērijiem.',
-                    'Sadarbības uzsākšana'=>'Nosūtiet projekta aprakstu, vēlamo termiņu un sadarbības modeli. Pirms darba sākuma varam pārrunāt konfidencialitāti, saziņu ar klientu un white-label nosacījumus.',
+                    'Elastīgs izstrādes atbalsts'=>'Sadarbosimies konkrēta projekta, atsevišķu funkciju vai ilgtermiņa tehniskā atbalsta nodrošināšanā. Par darbu apjomu, atbildību un saziņu vienojamies katrā projektā.',
+                    'WordPress un WooCommerce'=>'No Figma dizaina ieviešanas WordPress līdz pielāgotiem spraudņiem, Gutenberg vai ACF komponentēm, integrācijām un esošu vietņu uzturēšanai.',
+                    'Lietotnes un MI automatizācija'=>'PHP, React, API un ar MI atbalstītus darba procesus var plānot kopā ar jūsu komandu, iepriekš vienojoties par prasībām, piekļuvi un rezultātu pārbaudi.',
+                    'Konfidenciāla white-label sadarbība'=>'Nosūtiet projekta aprakstu, vēlamo termiņu un sadarbības modeli. Pirms darba sākuma varam pārrunāt konfidencialitāti, NDA, saziņu ar klientu un white-label nosacījumus.',
                 ],
                 'blogTitle'=>'Kas jāiekļauj pielāgotā WordPress uzņēmuma vietnē',
             ]],
@@ -313,6 +313,22 @@ function dp_seo_service_handle(array $cms,string $path): void {
         ? ['home'=>'Sākums','services'=>'Pakalpojumi','locations'=>'Atrašanās vietas','portfolio'=>'Portfolio','blog'=>'Blogs','contact'=>'Kontakti','nav'=>'Galvenā navigācija','breadcrumb'=>'Ceļš','cta'=>'Pārrunāsim jūsu projektu','related'=>'Saistīts raksts','explore'=>'Citi izstrādes pakalpojumi','more'=>'Skatiet','markets'=>'apkalpotos tirgus','projects'=>'portfolio projektus','or'=>'vai','contactUs'=>'sazinieties ar DigitalPulse']
         : ['home'=>'Home','services'=>'Services','locations'=>'Locations','portfolio'=>'Portfolio','blog'=>'Blog','contact'=>'Contact','nav'=>'Main navigation','breadcrumb'=>'Breadcrumb','cta'=>'Discuss your project','related'=>'Related reading','explore'=>'Explore other development services','more'=>'See','markets'=>'markets served','projects'=>'portfolio projects','or'=>'or','contactUs'=>'contact DigitalPulse'];
     $home=dp_seo_home($cms,$lang);
+    $portfolio=rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','our-work',$cms,$lang).'#gallery';
+    $contact=rtrim(cms_route_prefix(),'/').cms_pretty_path('pages','get-in-touch',$cms,$lang);
+    $agency=$slug==='agency-white-label-partnerships';
+    $contactTarget=$agency?$contact.'?enquiry=agency#contact':$home.'#contact';
+    $agencyProjects=[];
+    if($agency&&!empty($cms['gallery']['enabled'])){
+        foreach(['Warehouse Central','GKI Maintenance Reports','AM Jonis'] as $name){
+            foreach($cms['gallery']['items']??[] as $project){
+                if(!is_array($project)||($project['title']??'')!==$name||!dp_seo_published($project))continue;
+                $url=(string)($project['url']??'');
+                if(!preg_match('~^https://[^\s]+$~i',$url)||!filter_var($url,FILTER_VALIDATE_URL))continue;
+                $agencyProjects[]=['title'=>(string)cms_localized_value($cms,$project,'title',$lang,$name),'url'=>$url];
+                break;
+            }
+        }
+    }
     $serviceNav=$lang==='lv'?$root.cms_pretty_path('pages','solutions',$cms,'lv').'#services':dp_seo_path();
     $locations=dp_loc_path($cms,$lang);
     $alternates=[];
@@ -373,18 +389,19 @@ function dp_seo_service_handle(array $cms,string $path): void {
 </style>
 <script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@graph'=>$graph],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?></script>
 </head><body class="dp-loc-page">
-<div id="dp-service-header-fallback"><header class="dp-seo-header"><div class="dp-wrap"><a href="<?= cms_e($home) ?>"><img src="<?= cms_e($root.'/assets/img/digitalpulse-logo.svg') ?>" width="180" height="44" alt="DigitalPulse"></a><nav aria-label="<?= cms_e($labels['nav']) ?>"><a href="<?= cms_e($home) ?>"><?= cms_e($labels['home']) ?></a><a href="<?= cms_e($serviceNav) ?>"><?= cms_e($labels['services']) ?></a><a href="<?= cms_e($locations) ?>"><?= cms_e($labels['locations']) ?></a><a href="<?= cms_e($home.'#gallery') ?>"><?= cms_e($labels['portfolio']) ?></a><a href="<?= cms_e($home.'#blog') ?>"><?= cms_e($labels['blog']) ?></a><a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contact']) ?></a><?php if(count($alternates)>1): foreach($alternates as $code=>$url): ?><a href="<?= cms_e($url) ?>" lang="<?= cms_e($code) ?>" hreflang="<?= cms_e($code) ?>"<?= $code===$lang?' aria-current="page"':'' ?>><?= strtoupper(cms_e($code)) ?></a><?php endforeach; endif; ?></nav></div></header></div><div id="dp-service-header-react"></div>
+<div id="dp-service-header-fallback"><header class="dp-seo-header"><div class="dp-wrap"><a href="<?= cms_e($home) ?>"><img src="<?= cms_e($root.'/assets/img/digitalpulse-logo.svg') ?>" width="180" height="44" alt="DigitalPulse"></a><nav aria-label="<?= cms_e($labels['nav']) ?>"><a href="<?= cms_e($home) ?>"><?= cms_e($labels['home']) ?></a><a href="<?= cms_e($serviceNav) ?>"><?= cms_e($labels['services']) ?></a><a href="<?= cms_e($locations) ?>"><?= cms_e($labels['locations']) ?></a><a href="<?= cms_e($portfolio) ?>"><?= cms_e($labels['portfolio']) ?></a><a href="<?= cms_e($home.'#blog') ?>"><?= cms_e($labels['blog']) ?></a><a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contact']) ?></a><?php if(count($alternates)>1): foreach($alternates as $code=>$url): ?><a href="<?= cms_e($url) ?>" lang="<?= cms_e($code) ?>" hreflang="<?= cms_e($code) ?>"<?= $code===$lang?' aria-current="page"':'' ?>><?= strtoupper(cms_e($code)) ?></a><?php endforeach; endif; ?></nav></div></header></div><div id="dp-service-header-react"></div>
 <main id="content" class="dp-wrap"><article class="dp-seo-copy<?= $service?' dp-seo-detail':'' ?>"><nav class="dp-breadcrumbs" aria-label="<?= cms_e($labels['breadcrumb']) ?>"><a href="<?= cms_e($home) ?>"><?= cms_e($labels['home']) ?></a> / <?php if($service): ?><a href="<?= cms_e($serviceNav) ?>"><?= cms_e($labels['services']) ?></a> / <?php endif; ?><span aria-current="page"><?= cms_e($service?$title:$labels['services']) ?></span></nav>
-<h1><?= cms_e($title) ?></h1><p class="dp-intro"><?= cms_e($intro) ?></p><p><a class="dp-btn btn-cms" href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['cta']) ?></a></p>
+<h1><?= cms_e($title) ?></h1><p class="dp-intro"><?= cms_e($intro) ?></p><p><a class="dp-btn btn-cms" href="<?= cms_e($contactTarget) ?>"><?= cms_e($labels['cta']) ?></a></p>
 <?php if($service): ?>
 <div class="dp-seo-sections"><?php foreach($service['sections'] as $heading=>$copy): ?><section class="dp-seo-section"><h2><?= cms_e($heading) ?></h2><p><?= cms_e($copy) ?></p></section><?php endforeach; ?></div>
+<?php if($agencyProjects): ?><section class="dp-seo-related"><h2><?= $lang==='lv'?'Izvēlētie portfolio projekti':'Selected portfolio projects' ?></h2><ul class="dp-seo-related-list"><?php foreach($agencyProjects as $project): ?><li><a href="<?= cms_e($project['url']) ?>" target="_blank" rel="noopener noreferrer"><?= cms_e($project['title']) ?></a></li><?php endforeach; ?></ul></section><?php endif; ?>
 <?php foreach($cms['blog']['items']??[] as $post): if(($post['slug']??'')===$service['blog']&&dp_seo_indexable($post)&&!empty($cms['blog']['enabled'])): $blogLang=$lang==='lv'&&isset($post['i18n']['lv']['title'])?'lv':'en'; $blogTitle=$blogLang==='lv'?$service['blogTitle']:$services[$slug]['blogTitle']; ?><p><?= cms_e($labels['related']) ?>: <a lang="<?= cms_e($blogLang) ?>" hreflang="<?= cms_e($blogLang) ?>" href="<?= cms_e($root.cms_pretty_path('blog',$service['blog'],$cms,$blogLang)) ?>"><?= cms_e($blogTitle) ?></a></p><?php break; endif; endforeach; ?>
 <?php if($slug==='flat-file-cms-development'): ?><p><a href="https://lpcms.dev4.click/">Visit the LPCMS project website</a>.</p><?php endif; ?>
 <section class="dp-seo-related"><h2><?= cms_e($labels['explore']) ?></h2>
 <?php else: ?><h2>Explore our development services</h2><?php endif; ?>
 <ul<?= $service?' class="dp-seo-related-list"':'' ?>><?php foreach($services as $key=>$entry): if($key===$slug)continue; $linkLang=$lang==='lv'&&in_array('lv',dp_seo_service_languages($cms,$entry),true)?'lv':'en'; $linkEntry=$linkLang==='lv'?array_replace($entry,$entry['i18n']['lv']):$entry; ?><li><a lang="<?= cms_e($linkLang) ?>" hreflang="<?= cms_e($linkLang) ?>" href="<?= cms_e(dp_seo_path($key,$linkLang)) ?>"><?= cms_e($linkEntry['title']) ?></a><?php if(!$service): ?><p><?= cms_e($entry['intro']) ?></p><?php endif; ?></li><?php endforeach; ?></ul>
 <?php if($service): ?></section><?php endif; ?>
-<p<?= $service?' class="dp-seo-more"':'' ?>><?= cms_e($labels['more']) ?> <a href="<?= cms_e($locations) ?>"><?= cms_e($labels['markets']) ?></a>, <a href="<?= cms_e($home.'#gallery') ?>"><?= cms_e($labels['projects']) ?></a> <?= cms_e($labels['or']) ?> <a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contactUs']) ?></a>.</p>
+<p<?= $service?' class="dp-seo-more"':'' ?>><?= cms_e($labels['more']) ?> <a href="<?= cms_e($locations) ?>"><?= cms_e($labels['markets']) ?></a>, <a href="<?= cms_e($portfolio) ?>"><?= cms_e($labels['projects']) ?></a> <?= cms_e($labels['or']) ?> <a href="<?= cms_e($contactTarget) ?>"><?= cms_e($labels['contactUs']) ?></a>.</p>
 </article></main><div id="dp-service-footer-fallback"><footer class="dp-footer"><div class="dp-wrap"><a href="<?= cms_e($home) ?>">DigitalPulse</a> · <a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contact']) ?></a></div></footer></div><div id="dp-service-footer-react"></div><div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" defer></script>

@@ -295,6 +295,7 @@
   margin-top: 1.25rem;
 }
 .dp-preview-experience { margin: 0 0 .75rem !important; color: #20232a; }
+#home.dp-preview-hero .dp-preview-copy .dp-preview-marketing { margin: 0 0 .75rem; color: #d3450f; font-weight: 700; }
 .dp-preview-experience strong { font-weight: 800; }
 .dp-preview-artwork {
   display: grid;

@@ -58,8 +58,12 @@ assert.equal(byClass(HomeOverview({api}), 'dp-home-offer').length, 0);
 
 state = 5;
 api.lang = 'en';
+data.hero.marketing = {enabled: true, text: 'Powered by experience. Enhanced by AI.'};
 tree = PreviewHero({api});
 assert.ok(find(tree, node => node.type === 'editable' && node.props.path === 'stats.items.0.number').length);
+assert.ok(find(tree, node => node.type === 'editable' && node.props.path === 'hero.marketing.text').length);
+data.hero.marketing.enabled = false;
+assert.equal(find(PreviewHero({api}), node => node.type === 'editable' && node.props.path === 'hero.marketing.text').length, 0);
 const heroTabs = byClass(tree, 'dp-preview-tabs')[0].children;
 assert.equal(heroTabs[5].props['aria-label'], data.hero.lpcmsSlide.title);
 assert.equal(heroTabs[6].props['aria-label'], data.services.items[5].title);
