@@ -1,0 +1,14 @@
+services:
+  lpcms:
+    environment:
+      LPCMS_HTTPS_PORT: ${HTTPS_PORT:-8443}
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./docker/local-ssl.conf:/etc/apache2/sites-enabled/dp-local-ssl.conf:ro
+      - type: bind
+        source: ./.lpcms-local-tls
+        target: /etc/dp-local-tls
+        read_only: true
+        bind:
+          create_host_path: false

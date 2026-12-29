@@ -5,6 +5,41 @@
   margin-inline: auto !important;
   padding-inline: .75rem !important;
 }
+.admin-panel .role-badge {
+  background: color-mix(in srgb, var(--cms-brand) 10%, white);
+  color: color-mix(in srgb, var(--cms-brand) 70%, black);
+}
+.admin-panel .admin-tab.active {
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--cms-brand) 20%, transparent);
+}
+.admin-panel .btn-cms {
+  background: linear-gradient(135deg, var(--cms-brand), var(--cms-brand2)) !important;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--cms-brand) 24%, transparent) !important;
+}
+.admin-panel .theme-card.active {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cms-brand) 12%, transparent);
+}
+.admin-panel .theme-score {
+  background: color-mix(in srgb, var(--cms-brand) 10%, white);
+  color: color-mix(in srgb, var(--cms-brand) 70%, black);
+}
+.admin-panel .cms-image-editor.is-admin {
+  outline-color: color-mix(in srgb, var(--cms-brand) 38%, transparent);
+}
+.admin-panel .favicon-admin-field {
+  background: #fff;
+}
+.admin-panel .cms-image-editor.admin-logo-field {
+  height: 128px;
+  min-height: 128px;
+  aspect-ratio: auto;
+  margin-bottom: 0;
+  background: #fff;
+}
+.admin-panel .admin-logo-field > img {
+  object-fit: contain;
+  padding: 1.25rem 1.5rem;
+}
 .main-nav .has-sub > .submenu {
   max-height: min(65vh, 550px);
   overflow-y: auto;
@@ -283,12 +318,13 @@
   border-block: 1px solid #e8e8e8;
 }
 .dp-preview-tabs {
-  display: grid;
+  display: flex;
   flex: 1;
   min-width: 0;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, .38fr) minmax(0, 1fr);
-  gap: .5rem;
+  justify-content: flex-start;
+  gap: clamp(.5rem, 1vw, 1.25rem);
 }
+.dp-preview-tabs button { flex: 0 1 auto; }
 .dp-preview-tabs button, .dp-preview-pause {
   display: flex;
   align-items: center;
@@ -528,9 +564,9 @@
 @media (max-width: 767px) {
   .dp-preview-stage { grid-template-columns: 1fr; gap: .5rem; padding: 2rem 0 1rem; }
   .dp-preview-artwork { height: 230px; }
-  .dp-preview-tabs { display: flex; overflow-x: auto; }
-  .dp-preview-tabs button { flex: 0 0 145px; }
-  .dp-preview-tabs button:nth-child(6) { flex-basis: 54px; }
+  .dp-preview-tabs { display: flex; gap: .5rem; overflow-x: auto; }
+  .dp-preview-tabs button { flex: 0 0 auto; padding-inline: .4rem; }
+  .dp-preview-tab-label { white-space: nowrap; }
   .dp-preview-pause { font-size: .75rem; }
   .dp-home-grid, .dp-home-shop-grid, .dp-directory-grid { grid-template-columns: 1fr; }
   .dp-home-offer-grid, .dp-home-ai-intro, .dp-home-options, .dp-home-offer-grid > div:first-child > .dp-home-checks { grid-template-columns: 1fr; }

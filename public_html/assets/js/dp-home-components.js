@@ -16,6 +16,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         {path:'services.items.2',image:'preview-hero-systems.webp',anchor:'#services',label:'Web applications'},
         {path:'industries',image:'preview-hero-industries.webp',anchor:'#industries',labelPath:'industries.preheader'},
         {path:'apps',image:'preview-hero-applications.webp',anchor:'#apps',labelPath:'apps.preheader'},
+        ...(api.data.hero?.lpcmsSlide?.enabled!==false&&api.data.hero?.lpcmsSlide?.title?[{path:'hero.lpcmsSlide',image:api.data.hero.lpcmsSlide.image,anchor:api.data.hero.lpcmsSlide.href,label:'LPCMS'}]:[]),
         {path:'services.items.5',image:'preview-hero-ai.webp',anchor:'#services',label:'AI'},
         {path:'services.items.4',image:'preview-hero-hosting-v93.svg',anchor:'#services',label:'Hosting + maintenance'}
       ];
@@ -34,10 +35,11 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         if(paused||hovered||focused||!visible)return;
         const timer=window.setInterval(()=>setActive(i=>(i+1)%slides.length),9000);
         return()=>window.clearInterval(timer);
-      },[paused,hovered,focused,visible]);
-      const slide=slides[active], controls=pauseLabels[api.lang]||pauseLabels.en;
+      },[paused,hovered,focused,visible,slides.length]);
+      useEffect(()=>{if(active>=slides.length)setActive(0);},[active,slides.length]);
+      const slide=slides[active]||slides[0], controls=pauseLabels[api.lang]||pauseLabels.en;
       const title=api.localizedValue(slide.path+'.title')||'';
-      const text=api.localizedValue(slide.path+(slide.path.startsWith('services.')?'.text':'.subtitle'))||'';
+      const text=api.localizedValue(slide.path+(slide.path.startsWith('services.')||slide.path==='hero.lpcmsSlide'?'.text':'.subtitle'))||'';
       const tabLabel=item=>{
         const label=item.labelPath?api.localizedValue(item.labelPath):api.t(item.label);
         return item.path==='apps'?window.DigitalPulseNavigation.formatAppsLabel(label,api.lang):label;
@@ -52,15 +54,15 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
               h('div',{className:'dp-preview-market'},'UK & EU'),
               h(api.Editable,{path:'hero.slides.0.title',tag:'h1'}),
               h('div',{key:slide.path,className:'dp-preview-slide-copy'},
-                h('h2',null,title),
-                h('p',null,text)
+                slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.title',tag:'h2'}):h('h2',null,title),
+                slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.text',tag:'p'}):h('p',null,text)
               ),
               h('div',{className:'dp-preview-actions'},
                 h('a',{className:'btn-cms',href:api.href('#contact')},api.localizedValue('hero.slides.0.buttonText'),' ↗'),
-                h('a',{className:'dp-home-more',href:api.href(slide.anchor)},title,' →')
+                slide.anchor&&h('a',{className:'dp-home-more',href:api.href(slide.anchor)},title,' →')
               )
             ),
-            h('div',{className:'dp-preview-artwork'},h('img',{key:slide.path,className:'dp-preview-art',src:mediaUrl('/assets/img/'+slide.image),alt:'',fetchPriority:active===0?'high':'auto',decoding:'async'}))
+            h('div',{className:'dp-preview-artwork'},slide.image&&h('img',{key:slide.path,className:'dp-preview-art',src:mediaUrl(slide.image.startsWith('/')||slide.image.startsWith('http')?slide.image:'/assets/img/'+slide.image),alt:'',fetchPriority:active===0?'high':'auto',decoding:'async'}))
           ),
           h('div',{className:'dp-preview-controls'},
             h('div',{className:'dp-preview-tabs'},slides.map((item,i)=>h('button',{key:item.path,type:'button','aria-label':api.localizedValue(item.path+'.title'),'aria-pressed':active===i,onClick:()=>setActive(i)},h('span',{className:'dp-preview-number'},String(i+1).padStart(2,'0')),h('span',{className:'dp-preview-tab-label'},tabLabel(item))))),

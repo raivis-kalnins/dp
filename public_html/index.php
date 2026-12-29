@@ -34,7 +34,8 @@ if (isset($_GET['api'])) {
  * 6) Enable Products > Shop mode for catalogue, cart, quote flow, payment instructions, and commerce integration profiles.
  */
 
-$cmsSecureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+require_once __DIR__ . '/lpcms-proxy.php';
+$cmsSecureCookie = cms_request_is_https();
 session_set_cookie_params([
   'lifetime' => 0,
   'path' => '/',
@@ -44,8 +45,10 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.109');
+define('CMS_VERSION', '0.11.116');
 define('DATA_FILE', __DIR__ . '/data.json');
+require_once __DIR__ . '/lpcms-storage.php';
+require_once __DIR__ . '/lpcms-graphql.php';
 define('MAIL_LOG_FILE', __DIR__ . '/.lpcms-mail.log');
 define('HTACCESS_FILE', __DIR__ . '/.htaccess');
 define('ASSETS_DIR', __DIR__ . '/assets');
@@ -65,12 +68,29 @@ define('THEME_MAX_UPLOAD_BYTES', 40 * 1024 * 1024);
 define('THEME_MAX_FILES', 3000);
 define('THEME_MAX_FILE_BYTES', 8 * 1024 * 1024);
 
-define('CMS_SECRET', '3562811c9a621f22e0868716c33ac1ced123412f5ac7429ff8278672900692a7');
+$cmsConfigPath = getenv('LPCMS_CONFIG_FILE') ?: dirname(__DIR__) . '/.lpcms-config.php';
+clearstatcache(true, $cmsConfigPath);
+$cmsConfigRealPath = realpath($cmsConfigPath);
+$cmsWebRoot = rtrim((string)realpath(__DIR__), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+if ($cmsConfigRealPath === false || str_starts_with($cmsConfigRealPath, $cmsWebRoot) || !is_readable($cmsConfigRealPath)) {
+  error_log('LPCMS: private security configuration is missing or not outside the web root.');
+  http_response_code(503);
+  exit('Site security configuration is missing. Please contact the administrator.');
+}
+$cmsConfig = require $cmsConfigRealPath;
+if (!is_array($cmsConfig) || !is_string($cmsConfig['secret'] ?? null) || strlen($cmsConfig['secret']) < 32
+    || !is_string($cmsConfig['admin_password'] ?? null) || strlen($cmsConfig['admin_password']) < 8
+    || !is_string($cmsConfig['admin_email'] ?? null) || !filter_var($cmsConfig['admin_email'], FILTER_VALIDATE_EMAIL)) {
+  error_log('LPCMS: private security configuration is invalid.');
+  http_response_code(503);
+  exit('Site security configuration is invalid. Please contact the administrator.');
+}
+define('CMS_SECRET', $cmsConfig['secret']);
 define('DEV_SHOW_LOGIN_LINK', false);
 define('CMS_TIMEZONE', 'Europe/London');
 define('BREAKGLASS_PREFIX', 'admin');
-define('BREAKGLASS_PASSWORD', 'LPCMS@admin');
-define('BREAKGLASS_ADMIN_EMAIL', 'raivis@63.lv');
+define('BREAKGLASS_PASSWORD', $cmsConfig['admin_password']);
+define('BREAKGLASS_ADMIN_EMAIL', $cmsConfig['admin_email']);
 define('BREAKGLASS_OTP_TTL', 10 * 60);
 define('BREAKGLASS_MAX_CODE_ATTEMPTS', 5);
 define('BREAKGLASS_CODE_LENGTH', 5);
@@ -79,9 +99,8 @@ define('IMAGE_AVIF_QUALITY', 70);
 define('IMAGE_MAX_UPLOAD_BYTES', 20 * 1024 * 1024);
 define('VIDEO_MAX_UPLOAD_BYTES', 50 * 1024 * 1024);
 
-const ADMIN_EMAILS = [
-  'raivis@63.lv',
-];
+define('ADMIN_EMAILS', [BREAKGLASS_ADMIN_EMAIL]);
+unset($cmsConfig, $cmsConfigPath, $cmsConfigRealPath, $cmsWebRoot);
 
 function cms_demo_products(): array {
   return json_decode('[{"title":"Starter Website Package","slug":"starter-website-package","id":"1001","sku":"STARTER-WEBSITE-PA","type":"variable","category":"website-packages","brand":"LPCMS","tags":["website-packages","digital","blue","xs"],"price":550,"oldPrice":690,"discountLabel":"-20%","currency":"EUR","image":"https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Blue","size":"XS","material":"Digital","license":"Standard"},"variations":[{"id":"starter-website-package-a","sku":"STARTER-WEBSITE-PA-A","attributes":{"size":"XS","colour":"Blue"},"price":550,"oldPrice":690,"stock":5,"image":""},{"id":"starter-website-package-b","sku":"STARTER-WEBSITE-PA-B","attributes":{"size":"S","colour":"Navy"},"price":600,"oldPrice":760,"stock":3,"image":""}],"stock":10,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Starter Website Package is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Starter Website Package","description":"Starter Website Package demo product.","image":""}},{"title":"Business Website Package","slug":"business-website-package","id":"1002","sku":"BUSINESS-WEBSITE-P","type":"variable","category":"website-packages","brand":"LPCMS","tags":["website-packages","service","black","s"],"price":990,"oldPrice":1290,"discountLabel":"-23%","currency":"EUR","image":"https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Black","size":"S","material":"Service","license":"Business"},"variations":[{"id":"business-website-package-a","sku":"BUSINESS-WEBSITE-P-A","attributes":{"size":"S","colour":"Black"},"price":990,"oldPrice":1290,"stock":6,"image":""},{"id":"business-website-package-b","sku":"BUSINESS-WEBSITE-P-B","attributes":{"size":"M","colour":"Purple"},"price":1040,"oldPrice":1360,"stock":4,"image":""}],"stock":12,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Business Website Package is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Business Website Package","description":"Business Website Package demo product.","image":""}},{"title":"Custom Quote Project","slug":"custom-quote-project","id":"1003","sku":"CUSTOM-QUOTE-PROJE","type":"simple","category":"custom-services","brand":"LPCMS","tags":["custom-services","cotton","white","m"],"price":0,"oldPrice":0,"discountLabel":"Quote only","currency":"EUR","image":"https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"White","size":"M","material":"Cotton","duration":"Project"},"variations":[],"stock":0,"inStock":true,"text":"Quote-only custom product.","body":"<p>Custom Quote Project is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":false,"quoteButton":true,"related":[],"seo":{"title":"Custom Quote Project","description":"Custom Quote Project demo product.","image":""}},{"title":"SEO Audit Service","slug":"seo-audit-service","id":"1004","sku":"SEO-AUDIT-SERVICE","type":"simple","category":"seo-tools","brand":"LPCMS","tags":["seo-tools","leather","navy","l"],"price":180,"oldPrice":240,"discountLabel":"-25%","currency":"EUR","image":"https://images.unsplash.com/photo-1432888622747-4eb9a8f2c287?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Navy","size":"L","material":"Leather","duration":"One-off"},"variations":[],"stock":16,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>SEO Audit Service is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"SEO Audit Service","description":"SEO Audit Service demo product.","image":""}},{"title":"Speed Optimization","slug":"speed-optimization","id":"1005","sku":"SPEED-OPTIMIZATION","type":"simple","category":"seo-tools","brand":"LPCMS","tags":["seo-tools","aluminum","purple","xl"],"price":320,"oldPrice":420,"discountLabel":"-24%","currency":"EUR","image":"https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Purple","size":"XL","material":"Aluminum","duration":"Monthly"},"variations":[],"stock":18,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Speed Optimization is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Speed Optimization","description":"Speed Optimization demo product.","image":""}},{"title":"Monthly Care Plan","slug":"monthly-care-plan","id":"1006","sku":"MONTHLY-CARE-PLAN","type":"variable","category":"subscriptions","brand":"LPCMS","tags":["subscriptions","glass","green","custom"],"price":79,"oldPrice":99,"discountLabel":"-20%","currency":"EUR","image":"https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Green","size":"Custom","material":"Glass","duration":"Project"},"variations":[{"id":"monthly-care-plan-a","sku":"MONTHLY-CARE-PLAN-A","attributes":{"size":"Custom","colour":"Green"},"price":79,"oldPrice":99,"stock":10,"image":""},{"id":"monthly-care-plan-b","sku":"MONTHLY-CARE-PLAN-B","attributes":{"size":"XS","colour":"Orange"},"price":84,"oldPrice":107,"stock":6,"image":""}],"stock":20,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Monthly Care Plan is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Monthly Care Plan","description":"Monthly Care Plan demo product.","image":""}},{"title":"Logo Design Add-on","slug":"logo-design-add-on","id":"1007","sku":"LOGO-DESIGN-ADD-ON","type":"simple","category":"custom-services","brand":"Studio","tags":["custom-services","digital","red","xs"],"price":250,"oldPrice":0,"discountLabel":"","currency":"EUR","image":"https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Red","size":"XS","material":"Digital","duration":"One-off"},"variations":[],"stock":22,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Logo Design Add-on is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Logo Design Add-on","description":"Logo Design Add-on demo product.","image":""}},{"title":"Brochure PDF Design","slug":"brochure-pdf-design","id":"1008","sku":"BROCHURE-PDF-DESIG","type":"simple","category":"custom-services","brand":"Studio","tags":["custom-services","service","gold","s"],"price":390,"oldPrice":490,"discountLabel":"-20%","currency":"EUR","image":"https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Gold","size":"S","material":"Service","duration":"Monthly"},"variations":[],"stock":24,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Brochure PDF Design is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Brochure PDF Design","description":"Brochure PDF Design demo product.","image":""}},{"title":"Cotton Promo T-Shirt","slug":"cotton-promo-t-shirt","id":"1009","sku":"COTTON-PROMO-T-SHI","type":"variable","category":"merch","brand":"Garilla","tags":["merch","cotton","orange","m"],"price":24,"oldPrice":34,"discountLabel":"-29%","currency":"EUR","image":"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Orange","size":"M","material":"Cotton"},"variations":[{"id":"cotton-promo-t-shirt-a","sku":"COTTON-PROMO-T-SHI-A","attributes":{"size":"M","colour":"Orange"},"price":24,"oldPrice":34,"stock":13,"image":""},{"id":"cotton-promo-t-shirt-b","sku":"COTTON-PROMO-T-SHI-B","attributes":{"size":"L","colour":"Silver"},"price":29,"oldPrice":42,"stock":8,"image":""}],"stock":26,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Cotton Promo T-Shirt is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Cotton Promo T-Shirt","description":"Cotton Promo T-Shirt demo product.","image":""}},{"title":"Premium Hoodie","slug":"premium-hoodie","id":"1010","sku":"PREMIUM-HOODIE","type":"variable","category":"merch","brand":"Garilla","tags":["merch","leather","grey","l"],"price":54,"oldPrice":69,"discountLabel":"-22%","currency":"EUR","image":"https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Grey","size":"L","material":"Leather"},"variations":[{"id":"premium-hoodie-a","sku":"PREMIUM-HOODIE-A","attributes":{"size":"L","colour":"Grey"},"price":54,"oldPrice":69,"stock":14,"image":""},{"id":"premium-hoodie-b","sku":"PREMIUM-HOODIE-B","attributes":{"size":"XL","colour":"Pink"},"price":59,"oldPrice":77,"stock":9,"image":""}],"stock":28,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Premium Hoodie is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Premium Hoodie","description":"Premium Hoodie demo product.","image":""}},{"title":"Leather Notebook","slug":"leather-notebook","id":"1011","sku":"LEATHER-NOTEBOOK","type":"simple","category":"merch","brand":"Garilla","tags":["merch","aluminum","brown","xl"],"price":18,"oldPrice":25,"discountLabel":"-28%","currency":"EUR","image":"https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Brown","size":"XL","material":"Aluminum"},"variations":[],"stock":30,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Leather Notebook is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Leather Notebook","description":"Leather Notebook demo product.","image":""}},{"title":"Aluminium Water Bottle","slug":"aluminium-water-bottle","id":"1012","sku":"ALUMINIUM-WATER-BO","type":"variable","category":"merch","brand":"Garilla","tags":["merch","glass","silver","custom"],"price":15,"oldPrice":22,"discountLabel":"-32%","currency":"EUR","image":"https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Silver","size":"Custom","material":"Glass"},"variations":[{"id":"aluminium-water-bottle-a","sku":"ALUMINIUM-WATER-BO-A","attributes":{"size":"Custom","colour":"Silver"},"price":15,"oldPrice":22,"stock":16,"image":""},{"id":"aluminium-water-bottle-b","sku":"ALUMINIUM-WATER-BO-B","attributes":{"size":"XS","colour":"Beige"},"price":20,"oldPrice":30,"stock":10,"image":""}],"stock":32,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Aluminium Water Bottle is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Aluminium Water Bottle","description":"Aluminium Water Bottle demo product.","image":""}},{"title":"Glass Desk Sign","slug":"glass-desk-sign","id":"1013","sku":"GLASS-DESK-SIGN","type":"simple","category":"merch","brand":"Studio","tags":["merch","digital","pink","xs"],"price":48,"oldPrice":0,"discountLabel":"","currency":"EUR","image":"https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Pink","size":"XS","material":"Digital"},"variations":[],"stock":34,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Glass Desk Sign is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Glass Desk Sign","description":"Glass Desk Sign demo product.","image":""}},{"title":"Digital Download Pack","slug":"digital-download-pack","id":"1014","sku":"DIGITAL-DOWNLOAD-P","type":"simple","category":"digital-products","brand":"LPCMS","tags":["digital-products","service","sky","s"],"price":39,"oldPrice":59,"discountLabel":"-34%","currency":"EUR","image":"https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Sky","size":"S","material":"Service","license":"Business"},"variations":[],"stock":36,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Digital Download Pack is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Digital Download Pack","description":"Digital Download Pack demo product.","image":""}},{"title":"Premium Template Bundle","slug":"premium-template-bundle","id":"1015","sku":"PREMIUM-TEMPLATE-B","type":"variable","category":"digital-products","brand":"LPCMS","tags":["digital-products","cotton","beige","m"],"price":89,"oldPrice":129,"discountLabel":"-31%","currency":"EUR","image":"https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Beige","size":"M","material":"Cotton","license":"Enterprise"},"variations":[{"id":"premium-template-bundle-a","sku":"PREMIUM-TEMPLATE-B-A","attributes":{"size":"M","colour":"Beige"},"price":89,"oldPrice":129,"stock":19,"image":""},{"id":"premium-template-bundle-b","sku":"PREMIUM-TEMPLATE-B-B","attributes":{"size":"L","colour":"Lime"},"price":94,"oldPrice":199,"stock":12,"image":""}],"stock":38,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Premium Template Bundle is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Premium Template Bundle","description":"Premium Template Bundle demo product.","image":""}},{"title":"Photo Gallery Setup","slug":"photo-gallery-setup","id":"1016","sku":"PHOTO-GALLERY-SETU","type":"simple","category":"custom-services","brand":"Studio","tags":["custom-services","leather","rose","l"],"price":160,"oldPrice":0,"discountLabel":"","currency":"EUR","image":"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Rose","size":"L","material":"Leather","duration":"One-off"},"variations":[],"stock":40,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Photo Gallery Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Photo Gallery Setup","description":"Photo Gallery Setup demo product.","image":""}},{"title":"Contact Form Setup","slug":"contact-form-setup","id":"1017","sku":"CONTACT-FORM-SETUP","type":"simple","category":"custom-services","brand":"LPCMS","tags":["custom-services","aluminum","yellow","xl"],"price":120,"oldPrice":150,"discountLabel":"-20%","currency":"EUR","image":"https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Yellow","size":"XL","material":"Aluminum","duration":"Monthly"},"variations":[],"stock":42,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Contact Form Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Contact Form Setup","description":"Contact Form Setup demo product.","image":""}},{"title":"Multilingual Setup","slug":"multilingual-setup","id":"1018","sku":"MULTILINGUAL-SETUP","type":"simple","category":"custom-services","brand":"LPCMS","tags":["custom-services","glass","lime","custom"],"price":280,"oldPrice":350,"discountLabel":"-20%","currency":"EUR","image":"https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Lime","size":"Custom","material":"Glass","duration":"Project"},"variations":[],"stock":44,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Multilingual Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Multilingual Setup","description":"Multilingual Setup demo product.","image":""}},{"title":"PWA Install Setup","slug":"pwa-install-setup","id":"1019","sku":"PWA-INSTALL-SETUP","type":"simple","category":"custom-services","brand":"LPCMS","tags":["custom-services","digital","clear","xs"],"price":210,"oldPrice":260,"discountLabel":"-19%","currency":"EUR","image":"https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Clear","size":"XS","material":"Digital","duration":"One-off"},"variations":[],"stock":46,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>PWA Install Setup is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"PWA Install Setup","description":"PWA Install Setup demo product.","image":""}},{"title":"Enterprise Custom Build","slug":"enterprise-custom-build","id":"1020","sku":"ENTERPRISE-CUSTOM-","type":"variable","category":"website-packages","brand":"LPCMS","tags":["website-packages","service","cream","s"],"price":2500,"oldPrice":0,"discountLabel":"Popular","currency":"EUR","image":"https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80","gallery":[],"attributes":{"colour":"Cream","size":"S","material":"Service","license":"Custom"},"variations":[{"id":"enterprise-custom-build-a","sku":"ENTERPRISE-CUSTOM--A","attributes":{"size":"S","colour":"Cream"},"price":2500,"oldPrice":0,"stock":24,"image":""},{"id":"enterprise-custom-build-b","sku":"ENTERPRISE-CUSTOM--B","attributes":{"size":"M","colour":"White"},"price":2550,"oldPrice":0,"stock":16,"image":""}],"stock":48,"inStock":true,"text":"Demo product showing catalogue filters, modal details and order/quote flow.","body":"<p>Enterprise Custom Build is a demo product for testing LPCMS product search, category filters, attribute dropdowns, price range, modal view, cart and quote basket.</p>","features":["Ajax filter demo","Modal product details","Cart / quote support"],"buyUrl":"#contact","buyButton":true,"quoteButton":true,"related":[],"seo":{"title":"Enterprise Custom Build","description":"Enterprise Custom Build demo product.","image":""}}]', true) ?: [];
@@ -138,10 +157,12 @@ function cms_i18n_pack(): array {
     'strings' => [],
     'templates' => [],
   ];
-  if (!is_file(I18N_FILE)) return $pack = $fallback;
-  $raw = json_decode((string)@file_get_contents(I18N_FILE), true);
-  if (!is_array($raw)) return $pack = $fallback;
-  return $pack = array_replace_recursive($fallback, $raw);
+  $raw = is_file(I18N_FILE) ? json_decode((string)file_get_contents(I18N_FILE), true) : [];
+  $pack = array_replace_recursive($fallback, is_array($raw) ? $raw : []);
+  $storageFile = ASSETS_DIR . '/storage-i18n.json';
+  $storageStrings = is_file($storageFile) ? json_decode((string)file_get_contents($storageFile), true) : [];
+  if (is_array($storageStrings)) $pack['adminStrings'] = array_replace_recursive($pack['adminStrings'] ?? [], $storageStrings);
+  return $pack;
 }
 
 function cms_language_options(): array {
@@ -446,6 +467,19 @@ function cms_default_data(): array {
     ],
     'hero' => [
       'enabled' => true,
+      'lpcmsSlide' => [
+        'enabled' => true,
+        'title' => 'LPCMS — your website, made simple',
+        'text' => 'A lightweight content management system for websites, blogs and online stores. Edit content visually, manage multiple languages and keep your site moving with built-in SEO and flexible tools.',
+        'image' => '/assets/img/preview-hero-lpcms-v2.svg',
+        'href' => 'https://lpcms.dev4.click/',
+        'i18n' => [
+          'lv' => [
+            'title' => 'LPCMS — mājaslapa, kuru ir viegli pārvaldīt',
+            'text' => 'Viegla satura pārvaldības sistēma mājaslapām, blogiem un interneta veikaliem. Rediģējiet saturu vizuāli, pārvaldiet vairākas valodas un izmantojiet iebūvētus SEO un citus rīkus.',
+          ],
+        ],
+      ],
       'slides' => [
         [
           'eyebrow' => 'One file CMS',
@@ -1010,6 +1044,14 @@ HTA
 
 HTA
   . $protectJson . "\n" . <<<'HTA'
+<FilesMatch "(?i)^(?:data\.json\..*|.*\.sqlite(?:-wal|-shm)?|.*\.db(?:-wal|-shm)?|lpcms-(?:storage|hybrid|graphql)\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
 <FilesMatch "^\.lpcms-mail\.log$">
   <IfModule mod_authz_core.c>
     Require all denied
@@ -1178,22 +1220,11 @@ function cms_ensure_files(): void {
       error_log('LPCMS: could not create required directory: ' . $dir);
     }
   }
-  if (!file_exists(DATA_FILE)) {
-    $defaultJson = json_encode(cms_default_data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    if ($defaultJson === false || @file_put_contents(DATA_FILE, $defaultJson, LOCK_EX) === false) {
-      error_log('LPCMS: could not create data.json. Check web-root ownership and write permissions.');
-    }
-  }
 }
 
 function cms_load_data(): array {
   cms_ensure_files();
-  $raw = @file_get_contents(DATA_FILE);
-  $data = json_decode($raw ?: '', true);
-  if (!is_array($data)) {
-    $data = cms_default_data();
-  }
-  return array_replace_recursive(cms_default_data(), $data);
+  return cms_storage_merge_defaults(cms_default_data(), cms_storage_load());
 }
 
 function cms_user_from_email(array $data, string $email): ?array {
@@ -1224,15 +1255,7 @@ function cms_user_from_email(array $data, string $email): ?array {
 
 function cms_save_data(array $data): bool {
   $data['version'] = CMS_VERSION;
-  $tmp = DATA_FILE . '.tmp';
-  $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-  if ($json === false) {
-    return false;
-  }
-  if (file_put_contents($tmp, $json, LOCK_EX) === false) {
-    return false;
-  }
-  return rename($tmp, DATA_FILE);
+  return cms_storage_save($data);
 }
 
 function cms_json($payload, int $status = 200): void {
@@ -1292,7 +1315,7 @@ function cms_verify_token(string $token): ?string {
 function cms_base_url(array $data): string {
   $configured = trim((string)(getenv('DP_BASE_URL') ?: ($data['settings']['baseUrl'] ?? '')));
   if ($configured !== '') return rtrim($configured, '/');
-  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+  $https = cms_request_is_https();
   $scheme = $https ? 'https' : 'http';
   $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
   $path = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
@@ -1852,7 +1875,8 @@ function cms_abandoned_cart_capture(array &$data, string $email, array $items, a
 function cms_abandoned_cart_complete(array &$data, string $email): array {
   $email=strtolower(trim($email)); if(!filter_var($email,FILTER_VALIDATE_EMAIL)) return ['ok'=>true,'skipped'=>true]; $changed=0;
   foreach(($data['settings']['abandonedCart']['carts']??[]) as $i=>$row){ if(strtolower((string)($row['email']??''))===$email && empty($row['completedAt'])){$data['settings']['abandonedCart']['carts'][$i]['completedAt']=date('c');$changed++;} }
-  if($changed) cms_save_data($data); return ['ok'=>true,'completed'=>$changed];
+  if($changed && !cms_save_data($data)) throw new RuntimeException('Could not save the cart completion.');
+  return ['ok'=>true,'completed'=>$changed];
 }
 
 function cms_abandoned_cart_recover(array $data, string $token): ?array {
@@ -1878,7 +1902,8 @@ function cms_process_abandoned_carts(array &$data): array {
       if(cms_send_mail($email,(string)($cfg['secondSubject']??'Your cart is still waiting'),$body,$data)){$data['settings']['abandonedCart']['carts'][$i]['secondSentAt']=date('c');$sent++;}
     }
   }
-  if($sent) cms_save_data($data); return ['ok'=>true,'processed'=>$processed,'sent'=>$sent,'message'=>'Processed '.$processed.' pending cart(s); sent '.$sent.' reminder(s).'];
+  if($sent && !cms_save_data($data)) throw new RuntimeException('Reminders were sent but their status could not be saved.');
+  return ['ok'=>true,'processed'=>$processed,'sent'=>$sent,'message'=>'Processed '.$processed.' pending cart(s); sent '.$sent.' reminder(s).'];
 }
 
 function cms_booking_slots(array $data, string $date, string $serviceId = ''): array {
@@ -2312,6 +2337,7 @@ function cms_handle_breakglass(array $data): void {
     $_SESSION['cms_admin_email'] = BREAKGLASS_ADMIN_EMAIL;
     $_SESSION['cms_admin_role'] = 'super';
     $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+    $_SESSION['cms_super_verified'] = $_SESSION['cms_csrf'];
     cms_breakglass_clear_challenge();
     unset($_SESSION['cms_breakglass_csrf'], $_SESSION['cms_breakglass_last_send']);
     header('Location: ' . cms_route_prefix(), true, 303);
@@ -2829,14 +2855,23 @@ type Query {
   header: JSON
   footer: JSON
   sections: JSON
-  products: JSON
-  product(slug: String!): JSON
-  blog: JSON
-  post(slug: String!): JSON
-  pages: JSON
-  page(slug: String!): JSON
+  products(limit: Int, offset: Int, category: String, search: String, lang: String): JSON
+  product(slug: String!, lang: String): JSON
+  productList(limit: Int = 20, offset: Int = 0, category: String, search: String, lang: String): CollectionPage
+  blog(limit: Int, offset: Int, search: String, lang: String): JSON
+  post(slug: String!, lang: String): JSON
+  postList(limit: Int = 20, offset: Int = 0, search: String, lang: String): CollectionPage
+  pages(lang: String): JSON
+  page(slug: String!, lang: String): JSON
   search(query: String!): JSON
   path(value: String!): JSON
+}
+type CollectionPage {
+  items: [JSON!]!
+  total: Int!
+  limit: Int!
+  offset: Int!
+  hasMore: Boolean!
 }
 scalar JSON
 GQL;
@@ -3555,7 +3590,7 @@ function cms_render_manifest(array $data): void {
 
 function cms_render_service_worker(array $data): void {
   $app = cms_app_settings($data);
-  $version = 'lpcms-' . CMS_VERSION . '-' . (string)@filemtime(__FILE__) . '-' . (file_exists(DATA_FILE) ? (string)filemtime(DATA_FILE) : time());
+  $version = 'lpcms-' . CMS_VERSION . '-' . (string)@filemtime(__FILE__) . '-' . ($GLOBALS['cms_storage_cache_revision'] ?? $GLOBALS['cms_storage_revision'] ?? 'unknown');
   $offline = json_encode((string)($app['offlineMessage'] ?? 'Offline'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
   header('Content-Type: application/javascript; charset=utf-8');
   header('Service-Worker-Allowed: ' . cms_route_prefix());
@@ -3595,7 +3630,7 @@ function cms_cache_settings(array $data): array {
 
 function cms_cache_key(): string {
   $uri = (string)($_SERVER['HTTP_HOST'] ?? 'localhost') . '|' . (string)($_SERVER['REQUEST_URI'] ?? '/');
-  return hash('sha256', CMS_VERSION . '|' . (file_exists(__FILE__) ? filemtime(__FILE__) : 0) . '|' . (file_exists(DATA_FILE) ? filemtime(DATA_FILE) : 0) . '|' . (file_exists(I18N_FILE) ? filemtime(I18N_FILE) : 0) . '|' . $uri);
+  return hash('sha256', CMS_VERSION . '|' . (file_exists(__FILE__) ? filemtime(__FILE__) : 0) . '|' . ($GLOBALS['cms_storage_cache_revision'] ?? $GLOBALS['cms_storage_revision'] ?? 'unknown') . '|' . (file_exists(I18N_FILE) ? filemtime(I18N_FILE) : 0) . '|' . $uri);
 }
 
 function cms_cache_enabled_for_request(array $data): bool {
@@ -3669,8 +3704,18 @@ function cms_media_stats(array $data): array {
   return ['directories' => $out, 'cache' => cms_cache_stats(), 'referencesChecked' => strlen($json), 'orphanCacheFiles' => $orphanCache];
 }
 
-$data = cms_load_data();
 require_once __DIR__ . '/google-reviews.php';
+if (($_GET['admin'] ?? '') === 'storage') cms_storage_root_view();
+if (($_GET['api'] ?? '') === 'graphql') cms_graphql_handle_storage_request();
+try {
+  $data = cms_load_data();
+} catch (Throwable $error) {
+  error_log('LPCMS storage load: ' . $error->getMessage());
+  http_response_code(503);
+  header('Cache-Control: no-store');
+  echo 'LPCMS storage unavailable. Contact the administrator.';
+  exit;
+}
 $adminBundle = ASSETS_DIR . '/js/.lpcms-admin-v68.js';
 if (!is_file($adminBundle)) $adminBundle = __DIR__ . '/lpcms-admin-v68.js';
 // Public deployment check returns the actual executing PHP build, not a static file.
@@ -3756,6 +3801,7 @@ if (isset($_GET['login'])) {
   $loginUser = cms_user_from_email(cms_load_data(), $email);
   $_SESSION['cms_admin_role'] = $loginUser['role'] ?? 'editor';
   $_SESSION['cms_csrf'] = bin2hex(random_bytes(20));
+  unset($_SESSION['cms_super_verified'], $_SESSION['storage_root_until'], $_SESSION['storage_root_binding']);
   header('Location: ' . strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
   exit;
 }
@@ -3870,6 +3916,9 @@ if (isset($_GET['api'])) {
       'role' => cms_admin_role(),
       'isSuper' => cms_is_super_admin(),
       'csrf' => $_SESSION['cms_csrf'] ?? '',
+      'storageMode' => cms_storage_mode(),
+      'storageRevision' => cms_is_admin() ? ($GLOBALS['cms_storage_revision'] ?? '') : '',
+      'storageHttpsPort' => cms_is_admin() ? (int)(getenv('LPCMS_HTTPS_PORT') ?: 0) : 0,
       'route' => $siteRoute,
       'lang' => cms_current_language($siteData),
       'server' => cms_htaccess_status($siteData),
@@ -3913,6 +3962,8 @@ if (isset($_GET['api'])) {
     }
     if (strlen(json_encode($payload)) > 5 * 1024 * 1024) cms_json(['ok' => false, 'error' => 'JSON too large'], 413);
     $current = cms_load_data();
+    $expectedRevision = (string)($_SERVER['HTTP_X_CMS_REVISION'] ?? '');
+    if ($expectedRevision === '' || !hash_equals((string)($GLOBALS['cms_storage_revision'] ?? ''), $expectedRevision)) cms_json(['ok'=>false,'error'=>'Content changed. Reload the page before saving again.'],409);
     if (!cms_is_super_admin()) {
       $payload = cms_filter_editor_payload($payload, $current);
     } else {
@@ -3939,10 +3990,10 @@ if (isset($_GET['api'])) {
     if (!empty($current['settings']['forms']['submissions']) && empty($payload['settings']['forms']['submissions'])) {
       $payload['settings']['forms']['submissions'] = $current['settings']['forms']['submissions'];
     }
-    if (!cms_save_data($payload)) cms_json(['ok' => false, 'error' => 'Could not save data.json'], 500);
+    if (!cms_save_data($payload)) cms_json(['ok' => false, 'error' => 'Could not save: storage changed or is not writable. Reload before retrying.'], 409);
     if (!empty(($payload['settings']['cache'] ?? [])['autoClearOnSave'])) cms_clear_cache();
     cms_sync_htaccess_files($payload);
-    cms_json(['ok' => true, 'data' => cms_public_data(cms_load_data()), 'server' => cms_htaccess_status($payload), 'role' => cms_admin_role()]);
+    cms_json(['ok' => true, 'data' => cms_public_data(cms_load_data()), 'server' => cms_htaccess_status($payload), 'role' => cms_admin_role(), 'storageRevision' => $GLOBALS['cms_storage_revision'] ?? '']);
   }
 
   if ($api === 'mailer-tools') {
@@ -4071,10 +4122,10 @@ if (isset($_GET['api'])) {
     $payload=json_decode(file_get_contents('php://input')?:'',true)?:[]; $action=(string)($payload['action']??''); $id=(string)($payload['id']??'');
     $index=null; foreach($requests as $i=>$r){if((string)($r['id']??'')===$id){$index=$i;break;}} if($index===null)cms_json(['ok'=>false,'error'=>'Demo request not found.'],404);
     try{
-      if($action==='approve'){$request=cms_demo_apply_request($fresh,$index);if(!cms_save_data($fresh))throw new RuntimeException('Could not save approved website draft.');cms_clear_cache();cms_json(['ok'=>true,'message'=>'Demo approved and generated content loaded into the current website.','request'=>$request,'requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests']??[]),'data'=>cms_public_data($fresh)]);}
+      if($action==='approve'){$request=cms_demo_apply_request($fresh,$index);if(!cms_save_data($fresh))throw new RuntimeException('Could not save approved website draft.');cms_clear_cache();cms_json(['ok'=>true,'message'=>'Demo approved and generated content loaded into the current website.','request'=>$request,'requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests']??[]),'data'=>cms_public_data($fresh),'storageRevision'=>$GLOBALS['cms_storage_revision']??'']);}
       if($action==='bill'){$request=cms_demo_send_bill($fresh,$index);if(!cms_save_data($fresh))throw new RuntimeException('Billing email was sent but the billing status could not be saved.');cms_json(['ok'=>true,'message'=>'Billing email sent to the client.','request'=>$request,'requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests']??[])]);}
-      if($action==='reject'){$fresh['settings']['demoIntakeAdmin']['requests'][$index]['status']='rejected';$fresh['settings']['demoIntakeAdmin']['requests'][$index]['rejectedAt']=date('c');cms_save_data($fresh);cms_json(['ok'=>true,'message'=>'Demo request marked as rejected.','requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests'])]);}
-      if($action==='delete'){array_splice($fresh['settings']['demoIntakeAdmin']['requests'],$index,1);cms_save_data($fresh);cms_json(['ok'=>true,'message'=>'Demo request deleted.','requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests'])]);}
+      if($action==='reject'){$fresh['settings']['demoIntakeAdmin']['requests'][$index]['status']='rejected';$fresh['settings']['demoIntakeAdmin']['requests'][$index]['rejectedAt']=date('c');if(!cms_save_data($fresh))throw new RuntimeException('Could not save the rejected request.');cms_json(['ok'=>true,'message'=>'Demo request marked as rejected.','requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests'])]);}
+      if($action==='delete'){array_splice($fresh['settings']['demoIntakeAdmin']['requests'],$index,1);if(!cms_save_data($fresh))throw new RuntimeException('Could not delete the request.');cms_json(['ok'=>true,'message'=>'Demo request deleted.','requests'=>array_values($fresh['settings']['demoIntakeAdmin']['requests'])]);}
       cms_json(['ok'=>false,'error'=>'Unknown demo request action.'],422);
     }catch(Throwable $e){cms_json(['ok'=>false,'error'=>$e->getMessage()],422);}
   }
@@ -4112,7 +4163,8 @@ if (isset($_GET['api'])) {
     if($action==='process') cms_json(['ok'=>true,'result'=>cms_process_abandoned_carts($fresh),'carts'=>$fresh['settings']['abandonedCart']['carts']??[]]);
     if($action==='clear-completed'){
       $fresh['settings']['abandonedCart']['carts']=array_values(array_filter($carts,fn($c)=>empty($c['completedAt'])));
-      cms_save_data($fresh); cms_json(['ok'=>true,'message'=>'Completed recovered carts cleared.','carts'=>$fresh['settings']['abandonedCart']['carts']]);
+      if(!cms_save_data($fresh)) cms_json(['ok'=>false,'error'=>'Could not clear completed carts.'],409);
+      cms_json(['ok'=>true,'message'=>'Completed recovered carts cleared.','carts'=>$fresh['settings']['abandonedCart']['carts']]);
     }
     cms_json(['ok'=>false,'error'=>'Unknown cart recovery action.'],422);
   }
@@ -4227,7 +4279,7 @@ if (isset($_GET['api'])) {
     if (!filter_var($entry['email'], FILTER_VALIDATE_EMAIL)) cms_json(['ok' => false, 'error' => 'Valid email required.'], 422);
     if (!empty($data['settings']['forms']['storeSubmissions'])) {
       $data['settings']['forms']['submissions'][] = $entry;
-      cms_save_data($data);
+      if(!cms_save_data($data)) cms_json(['ok'=>false,'error'=>'Could not save the submission. Please try again.'],409);
     }
     $toRaw = trim((string)($data['settings']['forms']['emailTo'] ?? ''));
     if ($toRaw === '') $toRaw = BREAKGLASS_ADMIN_EMAIL;

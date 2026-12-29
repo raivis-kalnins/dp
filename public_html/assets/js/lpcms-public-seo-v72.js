@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.109';
+    window.__digitalPulseUiBuild='0.11.116';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not

@@ -6,7 +6,7 @@ RUN apt-get update \
     && docker-php-ext-configure gd --with-avif --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" gd exif zip \
     && rm -rf /var/lib/apt/lists/* \
-    && a2enmod rewrite headers expires
+    && a2enmod rewrite headers expires ssl
 
 COPY dp.conf /etc/apache2/conf-enabled/dp.conf
 COPY dp.ini /usr/local/etc/php/conf.d/dp.ini

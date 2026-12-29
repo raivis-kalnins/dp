@@ -110,18 +110,46 @@ Enable WSL integration for your Linux distribution in Docker Desktop, then from 
 
 ```bash
 cp .env.example .env
+mkdir -m 700 .lpcms-private
+cp docker/cms-config.example.php .lpcms-private/cms-config.php
+chmod 600 .lpcms-private/cms-config.php
+# Fill in a random secret, administrator password and email in cms-config.php.
 docker compose --profile local up -d --build --wait
 ```
 
 Open [http://localhost:8080](http://localhost:8080/). The site container uses the `public_html/` bind mount, so CMS edits and uploads persist in the WSL checkout. Mailpit's inbox UI is at [http://localhost:8025](http://localhost:8025/). Set `LOCAL_UID` and `LOCAL_GID` in the project-root `.env` to the output of `id -u` and `id -g` if files created by the container have incorrect ownership. `HTTP_PORT` changes the local web port; set `DP_BASE_URL` too if you change it. The root `.env` is outside the webroot and ignored by Git.
 
+Before starting the container, copy `docker/cms-config.example.php` to `.lpcms-private/cms-config.php`, restrict it to mode `0600`, and fill in a securely generated secret, administrator password and email. On cPanel, create `.lpcms-config.php` in the parent of `public_html` instead; see `CPANEL-SETUP.txt`. The site fails closed with HTTP 503 if this private configuration is missing or invalid. Rotate the former credentials because they were present in Git history.
+
 The default network is standalone and does not require the shared reverse-proxy stack. To use the existing nginx-proxy setup instead, set `PROXY_NETWORK_EXTERNAL=true`, `PROXY_NETWORK_NAME=rproxy_reverse-proxy`, `SITE_DOMAIN` to the proxy hostname, and `DP_BASE_URL` to the matching site URL in `.env`, then run `docker compose up -d --build --wait` without the `local` profile. The proxy stack supplies Mailpit in this mode.
 
-Back up `public_html/data.json` before replacing it or discarding local changes.
+For local HTTPS without a port, configure the shared `rproxy` to terminate TLS on localhost port 443, connect DigitalPulse to its external network, then run:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.proxy-https.yml up -d --build --wait
+```
+
+Open `https://dp.localhost/`. The proxy override is specific to the local `rproxy-nginx-proxy-1` container and makes DigitalPulse trust forwarded HTTPS only from that proxy. Do not use it behind a different or publicly accessible proxy without reviewing its trust configuration. On this workstation an ignored `docker-compose.override.yml` also enables these settings for ordinary `docker compose up` commands.
+
+The shared proxy redirects HTTP to HTTPS and issues a certificate for currently running `.localhost` virtual hosts. Reissue the certificate and reload the proxy after adding a hostname; it does not automatically cover future sites. The HTTPS listener is loopback-only, not for LAN access. Trust the CA certificate in the Windows current user's Trusted Root Certification Authorities only after checking its identity. Ubuntu tools use a separate system trust store and also need local hostname resolution; WSL can regenerate temporary `/etc/hosts` entries after a restart. A trusted CA can authenticate any site, so protect its private key, never mount it into containers, and never use it for production. Applications such as WordPress may need their own HTTPS URL and trusted-proxy settings.
+
+For standalone development without the shared proxy, `sh docker/setup-local-https.sh dp.localhost` and `docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build --wait` remain available at `https://dp.localhost:8443/`. To access the database manager, sign in again as Super Admin over HTTPS.
+
+### Storage and backups
+
+The hybrid storage adapter keeps pages, settings and existing records in `data.json`. With PDO_SQLITE and writable private storage, new blog and commerce documents are stored in SQLite; existing records are not automatically migrated. An existing all-SQLite installation remains in its configured mode. Without PDO_SQLITE, JSON is used unless the site already depends on hybrid data, in which case it fails explicitly rather than hiding records.
+
+Docker mounts `.lpcms-private/` outside the webroot at `/var/www/lpcms-private`. Create it before starting Compose, and ensure the configured `LOCAL_UID` and `LOCAL_GID` can write to it. Do not remove the directory or its mount when recreating containers. On cPanel, create a writable private directory outside the document root and configure its absolute path as the PHP environment variable `LPCMS_STORAGE_DIR`. PDO_SQLITE is required for SQLite storage.
+
+Before upgrading, back up the existing `data.json`, uploaded files and private configuration. After enabling hybrid storage, back up `data.json` and the matching complete private directory together while writes are stopped; SQLite WAL files can contain committed changes. Alternatively, the Super Admin database manager can create or export a consistent logical JSON backup containing both storage sources. Exports and the private directory contain sensitive data and must never be published. Verify the backup before restoring, and restore matching storage files together.
+
+The **Database manager** is available to a freshly verified Super Admin and requires a separate root password. On first access, create and confirm that password; subsequent access only asks for the root password. It requires HTTPS except for requests received directly from loopback. An HTTP reverse proxy on `dp.localhost` is not necessarily loopback from the application container; configure secure access instead of exposing this manager over an untrusted network.
 
 ### Homepage preview sections
 
 The store, AI and service sections use `homeOverview` in `data.json`. In **Content → Homepage preview sections**, manage demonstration images and links, lists and cards; edit the remaining text directly on the homepage and save the changes. Select the site language when editing translations. English and Latvian content is supplied; other languages fall back to English until translated.
+
+The LPCMS homepage slide illustrates the admin panel and inline editor. Existing sites without slide settings receive the default slide without replacing their content; an existing disabled or customized slide is preserved. Its image can be changed in **Content → Section images → LPCMS slide image**.
 
 ### Customer reviews
 

@@ -1,0 +1,36 @@
+DigitalPulse cPanel setup
+
+1. Keep all backups outside public_html, including the previous data.json,
+   uploads, .secrets.php and private LPCMS storage. Do not remove .well-known.
+2. Before opening the site, create .lpcms-config.php in the parent directory
+   of public_html, outside the web root. Set its permissions to 0600. Use this
+   format and fill every value with your own credentials:
+
+   <?php
+   return [
+     'secret' => '',
+     'admin_password' => '',
+     'admin_email' => '',
+   ];
+
+   The secret must be at least 32 characters of securely generated random
+   text. For example, generate one on the server with: openssl rand -hex 32
+   Use a new unique administrator password and your administrator email.
+   Never use the former credentials: they appeared in Git history.
+3. Extract this ZIP inside public_html. Keep .htaccess and assets/.htaccess.
+   Ensure public_html and its site directories have permissions 0755, and
+   the extracted site files (including both .htaccess files) have 0644.
+   Keep the private .lpcms-config.php outside public_html at 0600.
+   This package contains the local site content without form submissions or
+   editor users; it does not contain production data or secrets. Add editor
+   accounts again if needed. Restore any required uploaded media and the
+   existing .secrets.php separately from your private backup.
+4. Ensure PHP can write data.json and the parent of public_html. Enable
+   PDO_SQLITE for hybrid storage, or configure LPCMS_STORAGE_DIR to a
+   writable private directory outside the web root. If configuration is
+   missing, the site deliberately returns HTTP 503 rather than using
+   insecure defaults.
+5. Open https://digitalpulse.click/, verify the homepage and admin login,
+   and confirm http://digitalpulse.click/ redirects to HTTPS. Back up
+   data.json and the complete private storage together while writes are
+   stopped. Delete this setup file from public_html after installation.

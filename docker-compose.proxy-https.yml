@@ -1,0 +1,6 @@
+services:
+  lpcms:
+    environment:
+      LPCMS_TRUSTED_PROXY_HOST: rproxy-nginx-proxy-1
+      LPCMS_HTTPS_PORT: "443"
+      DP_BASE_URL: https://${SITE_DOMAIN:-dp.localhost}

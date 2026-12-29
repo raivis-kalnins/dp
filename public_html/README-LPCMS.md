@@ -492,41 +492,11 @@ The original imported CSS/assets are retained inside the theme directory. Import
 
 ## Installation
 
-1. Upload the complete `lpcms/` package to your hosting root or subdirectory.
-2. Open `index.php` and change the secret:
-
-```php
-define('CMS_SECRET', 'your-unique-random-64-character-or-longer-secret');
-```
-
-3. Confirm the super admin settings:
-
-```php
-define('BREAKGLASS_PASSWORD', 'LPCMS@admin');
-define('BREAKGLASS_ADMIN_EMAIL', 'raivis@63.lv');
-
-const ADMIN_EMAILS = [
-  'raivis@63.lv',
-];
-```
-
-4. Open the website in the browser.
-5. Open super admin with:
-
-```text
-/?admin
-```
-
-6. Enter the super admin password:
-
-```text
-LPCMS@admin
-```
-
-7. LPCMS sends a 5-character confirmation code to the super admin email.
-8. Enter the code and log in.
-9. Add editor/client users from the Users tab if needed.
-10. Start editing content inline or from the admin panel.
+1. Back up the current site and keep backups outside the web root.
+2. Create `.lpcms-config.php` in the parent directory of the web root, using the format in `CPANEL-SETUP.txt`. Set a new random secret, administrator password and administrator email; keep this file private.
+3. Upload the site files and open `/?admin`.
+4. Enter the configured password and the confirmation code sent to the configured administrator email.
+5. Add editor/client users from the Users tab if needed.
 
 ---
 
@@ -544,8 +514,8 @@ Super admin is opened through:
 
 Flow:
 
-1. Super admin enters the password `LPCMS@admin`.
-2. LPCMS sends a 5-character code to `raivis@63.lv`.
+1. Super admin enters the configured password.
+2. LPCMS sends a 5-character code to the configured administrator email.
 3. Super admin enters the code.
 4. Super admin gets full access.
 

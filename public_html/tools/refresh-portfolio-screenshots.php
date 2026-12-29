@@ -14,6 +14,10 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 error_reporting(E_ALL);
 $root = dirname(__DIR__);
 $jsonFile = $root . '/data.json';
+$_SERVER['DOCUMENT_ROOT'] = $root;
+define('DATA_FILE', $jsonFile);
+define('CMS_VERSION', 'portfolio-refresh');
+require_once $root . '/lpcms-storage.php';
 $destDir = $root . '/assets/img/portfolio/live';
 $opts = $argv;
 $all = in_array('--all', $opts, true);
@@ -23,9 +27,14 @@ if (!function_exists('curl_init') || !function_exists('imagecreatefromstring') |
   fwrite(STDERR, "Missing PHP cURL or GD with WebP support. No changes made.\n");
   exit(2);
 }
-$data = json_decode((string)@file_get_contents($jsonFile), true);
-if (!is_array($data) || !is_array($data['gallery']['items'] ?? null)) {
-  fwrite(STDERR, "Missing or invalid data.json.\n"); exit(2);
+try {
+  if (!is_file(DATA_FILE) && cms_storage_mode() !== 'sqlite') throw new RuntimeException('Missing data.json.');
+  $data = cms_storage_load();
+} catch (Throwable $error) {
+  fwrite(STDERR, "Could not load CMS storage: {$error->getMessage()}\n"); exit(2);
+}
+if (!is_array($data['gallery']['items'] ?? null)) {
+  fwrite(STDERR, "Missing or invalid portfolio data.\n"); exit(2);
 }
 if (!is_dir($destDir) && !mkdir($destDir, 0755, true) && !is_dir($destDir)) {
   fwrite(STDERR, "Could not create destination.\n"); exit(2);
@@ -107,15 +116,17 @@ foreach ($data['gallery']['items'] as $i => &$entry) {
 }
 unset($entry);
 if ($changed) {
-  $backup = $jsonFile . '.before-live-screenshots-' . date('Ymd-His') . '.bak';
-  if (!copy($jsonFile, $backup)) { fwrite(STDERR,"Could not back up data.json; aborting.\n");exit(2); }
-  $encoded = json_encode($data, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
-  if (!is_string($encoded)) { fwrite(STDERR,"JSON encode failed.\n");exit(2); }
-  $temp = tempnam($root, 'dp-json-');
-  if ($temp===false || file_put_contents($temp, $encoded."\n", LOCK_EX)===false || !rename($temp, $jsonFile)) {
-    fwrite(STDERR,"Could not atomically update data.json.\n");exit(2);
+  try {
+    $backup = cms_storage_locked(function () {
+      $current = cms_storage_read_unlocked();
+      if (!hash_equals($GLOBALS['cms_storage_revision'], cms_storage_revision($current))) throw new RuntimeException('Content changed. Run the tool again.');
+      return cms_storage_backup_unlocked($current);
+    });
+  } catch (Throwable $error) {
+    fwrite(STDERR, "Could not back up CMS storage: {$error->getMessage()}\n"); exit(2);
   }
+  if (!cms_storage_save($data)) { fwrite(STDERR, "Could not save CMS storage. Content may have changed; run the tool again.\n"); exit(2); }
   foreach (glob($root.'/assets/cache/page-*') ?: [] as $file) if (is_file($file)) @unlink($file);
-  echo "Updated data.json, cleared HTML cache, backup: ".basename($backup)."\n";
+  echo "Updated CMS storage, cleared HTML cache, private backup: {$backup}\n";
 }
 echo "Done: {$changed} / {$attempted} screenshots updated.\n";

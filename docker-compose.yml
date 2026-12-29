@@ -7,10 +7,17 @@ services:
       - "127.0.0.1:${HTTP_PORT:-8080}:80"
     volumes:
       - ./public_html:/var/www/html
+      - type: bind
+        source: ./.lpcms-private
+        target: /var/www/lpcms-private
+        bind:
+          create_host_path: false
     environment:
       VIRTUAL_HOST: ${SITE_DOMAIN:-dp.localhost}
       VIRTUAL_PORT: "80"
       DP_BASE_URL: ${DP_BASE_URL:-http://localhost:${HTTP_PORT:-8080}}
+      LPCMS_STORAGE_DIR: /var/www/lpcms-private
+      LPCMS_CONFIG_FILE: /var/www/lpcms-private/cms-config.php
       HCAPTCHA_SECRET: ${HCAPTCHA_SECRET:-}
       DP_GOOGLE_REVIEW_URL: ${DP_GOOGLE_REVIEW_URL:-}
       DP_GOOGLE_PLACE_ID: ${DP_GOOGLE_PLACE_ID:-}

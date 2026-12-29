@@ -65,6 +65,14 @@ FileETag None
     Deny from all
   </IfModule>
 </FilesMatch>
+<FilesMatch "(?i)^(?:data\.json\..*|.*\.sqlite(?:-wal|-shm)?|.*\.db(?:-wal|-shm)?|lpcms-(?:storage|hybrid|graphql)\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Deny from all
+  </IfModule>
+</FilesMatch>
 <FilesMatch "^\.lpcms-mail\.log$">
   <IfModule mod_authz_core.c>
     Require all denied

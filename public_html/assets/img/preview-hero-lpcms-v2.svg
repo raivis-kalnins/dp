@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="804" height="418" viewBox="0 0 804 418">
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff5ec"/><stop offset="1" stop-color="#ffe2cf"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff852c"/><stop offset="1" stop-color="#f45118"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffab70" stop-opacity=".26"/><stop offset="1" stop-color="#ffab70" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="screen-shadow" x="-25%" y="-30%" width="150%" height="170%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#60443a" flood-opacity=".18"/>
+    </filter>
+    <filter id="card-shadow" x="-40%" y="-55%" width="180%" height="210%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#25324a" flood-opacity=".16"/>
+    </filter>
+    <clipPath id="screen">
+      <rect x="83" y="46" width="638" height="326" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <ellipse cx="400" cy="214" rx="372" ry="206" fill="url(#glow)"/>
+  <ellipse cx="404" cy="377" rx="265" ry="17" fill="#a78b7b" opacity=".14"/>
+
+  <g filter="url(#screen-shadow)">
+    <rect x="83" y="46" width="638" height="326" rx="18" fill="#fff" stroke="#dededc" stroke-width="2"/>
+    <g clip-path="url(#screen)">
+      <path d="M83 46h638v27H83z" fill="#f7f8fa"/>
+      <path d="M83 73h638v299H83z" fill="#fff"/>
+      <circle cx="102" cy="59.5" r="3.5" fill="#ff8a62"/>
+      <circle cx="114" cy="59.5" r="3.5" fill="#ffcc82"/>
+      <circle cx="126" cy="59.5" r="3.5" fill="#b9d8c6"/>
+      <rect x="299" y="53" width="207" height="14" rx="7" fill="#e9ebee"/>
+      <text x="402" y="62.8" text-anchor="middle" fill="#78808d" font-family="Arial, sans-serif" font-size="7.5">your website · visual editing</text>
+
+      <path d="M83 73h179v299H83z" fill="#f3f5f8"/>
+      <path d="M262 73v299" stroke="#e2e6ec"/>
+      <text x="98" y="93" fill="#202c40" font-family="Arial, sans-serif" font-weight="700" font-size="12">LPCMS Admin</text>
+      <rect x="184" y="82" width="36" height="14" rx="7" fill="#ffede3"/>
+      <text x="202" y="91.7" text-anchor="middle" fill="#ee581d" font-family="Arial, sans-serif" font-weight="700" font-size="7">SUPER</text>
+      <text x="98" y="106" fill="#8893a3" font-family="Arial, sans-serif" font-size="7.5">Your website · Editing mode</text>
+      <circle cx="244" cy="91" r="8" fill="#fff" stroke="#e4e8ee"/>
+      <path d="M242 89l4 4m0-4l-4 4" stroke="#8a94a2" stroke-linecap="round"/>
+
+      <g font-family="Arial, sans-serif" font-size="8.5" font-weight="700">
+        <rect x="97" y="116" width="73" height="21" rx="6" fill="url(#accent)"/>
+        <text x="109" y="129.5" fill="#fff">Site</text>
+        <rect x="175" y="116" width="73" height="21" rx="6" fill="#fff" stroke="#e4e8ee"/>
+        <text x="186" y="129.5" fill="#526176">Themes</text>
+        <rect x="97" y="142" width="73" height="21" rx="6" fill="#fff" stroke="#e4e8ee"/>
+        <text x="109" y="155.5" fill="#526176">Menu</text>
+        <rect x="175" y="142" width="73" height="21" rx="6" fill="#fff" stroke="#e4e8ee"/>
+        <text x="186" y="155.5" fill="#526176">Content</text>
+        <rect x="97" y="168" width="73" height="21" rx="6" fill="#fff" stroke="#e4e8ee"/>
+        <text x="109" y="181.5" fill="#526176">Products</text>
+        <rect x="175" y="168" width="73" height="21" rx="6" fill="#fff" stroke="#e4e8ee"/>
+        <text x="186" y="181.5" fill="#526176">Media</text>
+        <rect x="97" y="198" width="151" height="23" rx="11.5" fill="url(#accent)"/>
+        <text x="172.5" y="213" fill="#fff" text-anchor="middle">Save changes</text>
+      </g>
+      <rect x="97" y="233" width="151" height="111" rx="9" fill="#fff" stroke="#e5e9ef"/>
+      <text x="108" y="250" fill="#28374d" font-family="Arial, sans-serif" font-size="9" font-weight="700">Site identity</text>
+      <text x="108" y="265" fill="#718096" font-family="Arial, sans-serif" font-size="7.5">Site name</text>
+      <rect x="108" y="270" width="129" height="20" rx="5" fill="#fbfcfd" stroke="#e2e7ed"/>
+      <text x="116" y="283" fill="#42516a" font-family="Arial, sans-serif" font-size="8">Your business</text>
+      <text x="108" y="306" fill="#718096" font-family="Arial, sans-serif" font-size="7.5">Brand colour</text>
+      <rect x="108" y="311" width="18" height="18" rx="5" fill="#ff6123"/>
+      <rect x="132" y="315" width="70" height="5" rx="2.5" fill="#d8dfe6"/>
+      <rect x="132" y="324" width="48" height="4" rx="2" fill="#e9edf1"/>
+
+      <path d="M262 73h459v30H262z" fill="#fff"/>
+      <path d="M262 103h459" stroke="#eef0f3"/>
+      <circle cx="284" cy="88" r="7" fill="#ff6123"/>
+      <path d="M281 88h6m-3-3v6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      <text x="296" y="91" fill="#1e2a40" font-family="Arial, sans-serif" font-size="9" font-weight="700">YOUR BRAND</text>
+      <g fill="#647084" font-family="Arial, sans-serif" font-size="7.5" font-weight="700">
+        <text x="491" y="91">Home</text><text x="530" y="91">Services</text><text x="581" y="91">About</text>
+      </g>
+      <rect x="637" y="81" width="57" height="15" rx="7.5" fill="#ff6123"/>
+      <text x="665.5" y="91.2" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.5" font-weight="700">Contact</text>
+
+      <rect x="280" y="119" width="245" height="70" rx="7" fill="#fcfdff" stroke="#83b9ef" stroke-dasharray="3 3"/>
+      <text x="291" y="137" fill="#ff6123" font-family="Arial, sans-serif" font-size="7.5" font-weight="700" letter-spacing=".8">YOUR WEBSITE, YOUR WAY</text>
+      <text x="291" y="157" fill="#18243a" font-family="Arial, sans-serif" font-size="17" font-weight="700">Make every page</text>
+      <text x="291" y="177" fill="#18243a" font-family="Arial, sans-serif" font-size="17" font-weight="700">your own.</text>
+      <rect x="291" y="202" width="203" height="5" rx="2.5" fill="#b6c0cd"/>
+      <rect x="291" y="213" width="179" height="5" rx="2.5" fill="#d1d8e0"/>
+      <rect x="291" y="233" width="99" height="25" rx="12.5" fill="url(#accent)"/>
+      <text x="340.5" y="249" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" font-weight="700">Get started ↗</text>
+      <rect x="546" y="121" width="146" height="117" rx="12" fill="url(#warm)"/>
+      <circle cx="619" cy="176" r="39" fill="#ffd0b5"/>
+      <rect x="573" y="146" width="92" height="61" rx="7" fill="#fff" stroke="#f4c7ad"/>
+      <rect x="581" y="154" width="76" height="7" rx="3.5" fill="#ffded0"/>
+      <rect x="581" y="168" width="44" height="5" rx="2.5" fill="#f98a59"/>
+      <rect x="581" y="179" width="64" height="4" rx="2" fill="#e9e3df"/>
+      <rect x="581" y="188" width="55" height="4" rx="2" fill="#e9e3df"/>
+      <path d="M279 279h423" stroke="#eaeef1"/>
+      <text x="291" y="299" fill="#26354a" font-family="Arial, sans-serif" font-size="11" font-weight="700">Content that grows with you</text>
+      <rect x="291" y="309" width="205" height="5" rx="2.5" fill="#cbd3dc"/>
+      <rect x="291" y="320" width="166" height="5" rx="2.5" fill="#e0e5eb"/>
+      <rect x="547" y="289" width="62" height="41" rx="7" fill="#fff4ec"/>
+      <rect x="617" y="289" width="62" height="41" rx="7" fill="#f5f6f8"/>
+    </g>
+  </g>
+
+  <g filter="url(#card-shadow)">
+    <rect x="315" y="99" width="217" height="33" rx="9" fill="#fff" stroke="#dce4ec"/>
+    <rect x="322" y="105" width="49" height="21" rx="5" fill="#f5f7fa"/>
+    <text x="329" y="119" fill="#566477" font-family="Arial, sans-serif" font-size="9">Size ▾</text>
+    <path d="M378 105v21M405 105v21M433 105v21M461 105v21M489 105v21" stroke="#edf0f4"/>
+    <text x="388" y="119.5" fill="#324054" font-family="Arial, sans-serif" font-size="11" font-weight="700">B</text>
+    <text x="415" y="119.5" fill="#324054" font-family="Georgia, serif" font-size="12" font-style="italic">I</text>
+    <path d="M442 111h11m-11 4h11m-11 4h8M470 111h11m-11 4h11m-11 4h11" stroke="#526074" stroke-width="1.4" stroke-linecap="round"/>
+    <rect x="500" y="108" width="14" height="14" rx="3" fill="#ff6123"/>
+  </g>
+  <g filter="url(#card-shadow)">
+    <rect x="42" y="301" width="142" height="46" rx="12" fill="#fff" stroke="#eee5df"/>
+    <circle cx="62" cy="324" r="12" fill="#fff0e7"/>
+    <path d="M57 324l3 3 6-7" fill="none" stroke="#f66625" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="80" y="321" fill="#26354a" font-family="Arial, sans-serif" font-size="9" font-weight="700">Inline editing</text>
+    <text x="80" y="333" fill="#8994a4" font-family="Arial, sans-serif" font-size="7.5">See changes live</text>
+  </g>
+  <path d="M518 169l15 19-8 1-3 7-5-27z" fill="#26354a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+</svg>

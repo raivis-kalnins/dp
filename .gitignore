@@ -1,1 +1,7 @@
 /.env
+/.lpcms-private/
+/.lpcms-config.php
+/.lpcms-local-ca/
+/.lpcms-local-tls/
+/docker-compose.override.yml
+/public_html/data.json.lock
