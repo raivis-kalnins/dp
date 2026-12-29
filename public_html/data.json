@@ -494,12 +494,36 @@
             "keepOriginals": false
         },
         "users": {
-            "items": []
+            "items": [
+                {
+                    "email": "raivis@63.lv",
+                    "name": "Super administrator",
+                    "role": "super",
+                    "active": true
+                }
+            ]
         },
         "forms": {
             "emailTo": "hello@digitalpulse.click",
             "storeSubmissions": true,
-            "submissions": []
+            "submissions": [
+                {
+                    "time": "2026-11-17T05:15:31+00:00",
+                    "type": "contact",
+                    "name": "Emma Johnson",
+                    "email": "emma.johson@theciotimes.com",
+                    "phone": "3029569636",
+                    "message": "Hi Team,\n\nI am Emma from CIO Times Magazine. We have selected   Digital Pulse for our upcoming edition titled \"The Most Trusted E-Commerce Development Company to Watch in 2027”\n\nThere is a one-time participation fee that covers the editorial work, design, and global promotion of your feature.\n\nIf you would like to discuss further, please contact me at emma.johson@theciotimes.com"
+                },
+                {
+                    "time": "2026-11-22T09:56:04+00:00",
+                    "type": "contact",
+                    "name": "Chris",
+                    "email": "mail@c-w.biz",
+                    "phone": "no",
+                    "message": "Hi, I just tried your wordpress plugin \"DigitalPulse Family Archive\"\nThere is a problem.\nThere ist still the version number 1.3.9 in the \"my-family-tre.php\"\nThat causes trouble.  The plugin does not run.\n\nBy the way I like that plug in.\n\nIt needs lot of work to understand, but I like it.\n\nPlease go on and develop further\n\nregards"
+                }
+            ]
         }
     },
     "header": {
