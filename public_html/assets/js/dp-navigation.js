@@ -22,7 +22,7 @@
   }
 
   function build(api) {
-    return (api.data.header.menu || [])
+    const items = (api.data.header.menu || [])
       .filter(item => !/\/page\/all-sections(?:[/?#]|$)/.test(item.href || ''))
       .map(item => {
         const anchor = String(item.href || '').split('#')[1];
@@ -44,12 +44,21 @@
         }));
         return {...item, children};
       });
+    const agencySlug='agency-white-label-partnerships';
+    const hasAgency=item=>String(item.href||'').includes('/services/'+agencySlug) || (item.children||[]).some(hasAgency);
+    if(api.data.header.agencyLinkEnabled!==false && api.data.services?.enabled && items.some(item=>String(item.href||'').split('#')[1]==='services') && !items.some(hasAgency)){
+      const contactIndex=items.findIndex(item=>String(item.href||'').split('#')[1]==='contact');
+      items.splice(contactIndex<0?items.length:contactIndex,0,{label:api.t('For agencies'),href:api.serviceHref(agencySlug),resolvedHref:true,language:api.lang==='lv'?'lv':'en'});
+    }
+    return items;
   }
 
   function render({h, api, items, mobile, expanded, setExpanded, setOpen, translate}) {
     const linkProps = item => ({
       className:mobile ? '' : 'nav-linkx',
-      href:api.href(item?.href || '#'),
+      href:item?.resolvedHref ? item.href : api.href(item?.href || '#'),
+      lang:item?.language,
+      hrefLang:item?.language,
       target:item?.target === '_blank' ? '_blank' : undefined,
       rel:item?.target === '_blank' ? 'noopener noreferrer' : undefined,
       onClick:() => setOpen(false)

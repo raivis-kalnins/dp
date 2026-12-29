@@ -158,7 +158,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
           ))),
           h('div',{className:'dp-home-ai-note'},h('div',null,field('ai.noteTitle','strong'),field('ai.noteText','p')),
             h('button',{type:'button',className:'btn-cms',onClick:()=>api.setModal({type:'form',service:aiIndex>=0?api.localizedValue(`services.items.${aiIndex}.title`):''})},api.localizedValue('homeOverview.ai.buttonText'),' ↗')),
-          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:'/services/ai-integration-automation/',lang:'en',hrefLang:'en'},api.t('Learn more'),' →'),h('a',{className:'dp-home-more',href:api.href('#services')},api.t('Services'),' ↗'))
+          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:api.serviceHref('ai-integration-automation'),lang:api.lang==='lv'?'lv':'en',hrefLang:api.lang==='lv'?'lv':'en'},api.t('Learn more'),' →'),h('a',{className:'dp-home-more',href:api.href('#services')},api.t('Services'),' ↗'))
         )),
         h('section',{className:'dp-home-section dp-home-support'},h(Container,{api},
           h('div',{className:'dp-home-heading'},field('support.title','h2'),h('a',{href:api.href('#services')},api.t('Services'),' ↗')),
@@ -167,7 +167,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
             h('details',null,h('summary',null,api.localizedValue('homeOverview.support.label')),field(`support.items.${i}.body`,'p'),
               h('button',{type:'button',className:'dp-home-more',onClick:()=>api.setModal({type:'form',service:api.localizedValue(`homeOverview.support.items.${i}.title`)})},api.localizedValue('homeOverview.shop.buttonText'),' ↗'))
           ))),
-          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:'/services/agency-white-label-partnerships/',lang:'en',hrefLang:'en'},api.t('Agency partnerships'),' →'))
+          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:api.serviceHref('agency-white-label-partnerships'),lang:api.lang==='lv'?'lv':'en',hrefLang:api.lang==='lv'?'lv':'en'},api.t('Agency partnerships'),' →'))
         ))
       );
     }

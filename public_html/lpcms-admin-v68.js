@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.122';
+    window.__digitalPulseUiBuild='0.11.126';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -426,6 +426,7 @@
       }
       function t(text){ return translatedText(lang,text); }
       function href(v){ return typeof v==='string'&&v.startsWith('#')?sectionHref(lang,v):internalHref(lang,v); }
+      function serviceHref(slug){ return (CMS_BASE_PATH||'')+(lang==='lv'?'/lv':'')+'/services/'+slug+'/'; }
       useEffect(()=>{const update=()=>setShowScrollUp(window.scrollY>200);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
 
       useEffect(()=>{
@@ -504,7 +505,7 @@
       function requestSavePrompt(message){ setSavePrompt(current=>current||{message:message||'You have unsaved inline changes. Save them now?'}); }
       async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf,'X-CMS-Revision':boot.storageRevision||''},body:JSON.stringify(data)}); const j=await cmsResponseJson(r); if(j.ok){setData(j.data);setDirty(false);setBoot(prev=>({...prev,storageRevision:j.storageRevision||prev.storageRevision}));if(!silent)setNotice('Data saved');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
-      const api = {data,setData,update,updateLocalized,localizedPath:(path)=>localizedDataPath(path,lang),localizedValue,replace,Editable,admin,t,href,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
+      const api = {data,setData,update,updateLocalized,localizedPath:(path)=>localizedDataPath(path,lang),localizedValue,replace,Editable,admin,t,href,serviceHref,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
       const sectionRegistry={hero:PreviewHero,about:About,stats:Stats,features:FeatureBlocks,services:Services,wpThemes:WpThemes,process:Process,gallery:Gallery,apps:DigitalPulseApps,testimonials:Testimonials,cards:ImageCards,contentList:ContentList,team:TeamLead,growth:GrowthMarketing,industries:Industries,logos:LogoStrip,products:Products,booking:Booking,adminShowcase:AdminShowcase,pricing:Pricing,demoIntake:DemoIntake,blog:Blog,faq:FAQ,contact:Contact,cta:CTA};
       const groupSections=boot.route?.item?.dpSections;
       const isHome=!boot.route?.item;
@@ -1850,6 +1851,7 @@
       const targetSelect=(value,onChange)=>h('select',{className:'form-select',value:value==='_blank'?'_blank':'_self',onChange},h('option',{value:'_self'},'Default'),h('option',{value:'_blank'},'New tab'));
       return h(React.Fragment,null,
         h('div',{className:'admin-card'},h('h4',{className:'h5'},'Navigation menu'),h('p',{className:'small muted'},'Build clean dropdown menus without editing JSON. Each menu and submenu link can open normally or in a new browser tab.'),
+          h(Bool,{api,path:'header.agencyLinkEnabled',label:'Show agency partnerships in navigation'}),
           menu.map((m,i)=>h('div',{key:i,className:'menu-editor-card'},
             h('div',{className:'menu-row'},h('input',{className:'form-control',value:api.localizedValue(`header.menu.${i}.label`)??'',onChange:e=>upd(i,'label',e.target.value),placeholder:'Menu label'}),h('input',{className:'form-control',value:m.href||'',onChange:e=>upd(i,'href',e.target.value),placeholder:'#section or https://...'}),targetSelect(m.target,e=>upd(i,'target',e.target.value))),
             h('div',{className:'d-flex gap-2 mt-2 flex-wrap'},h('button',{type:'button',className:'btn-ghost',onClick:()=>addChild(i)},icon('bi bi-plus-lg'),' Add submenu'),h('button',{type:'button',className:'btn-ghost',onClick:()=>remove(i)},icon('bi bi-trash'),' Remove menu item')),

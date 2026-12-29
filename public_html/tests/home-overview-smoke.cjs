@@ -20,7 +20,7 @@ const {HomeOverview, PreviewHero} = context.window.DigitalPulseHome({
 });
 const localizedValue = path => path.split('.').reduce((value, key) => value?.[key], data);
 let openedModal = null;
-const api = {data, Editable, localizedValue, t: value => value, href: value => value, setModal: value => { openedModal = value; }};
+const api = {data, Editable, localizedValue, t: value => value, href: value => value, serviceHref: slug => (api.lang === 'lv' ? '/lv' : '') + '/services/' + slug + '/', setModal: value => { openedModal = value; }};
 const find = (node, predicate) => {
   if (!node || typeof node !== 'object') return [];
   return [...(predicate(node) ? [node] : []), ...(node.children || []).flatMap(child => find(child, predicate))];
@@ -47,6 +47,12 @@ aiButton.props.onClick();
 assert.equal(openedModal.service, data.services.items.find(item => /\bAI\b/i.test(item.title)).title);
 assert.ok(find(tree, node => node.type === 'a' && node.props.href === '/services/ai-integration-automation/').length);
 assert.ok(find(tree, node => node.type === 'a' && node.props.href === '/services/agency-white-label-partnerships/').length);
+api.lang = 'lv';
+tree = HomeOverview({api});
+assert.ok(find(tree, node => node.type === 'a' && node.props.href === '/lv/services/ai-integration-automation/' && node.props.lang === 'lv').length);
+assert.ok(find(tree, node => node.type === 'a' && node.props.href === '/lv/services/agency-white-label-partnerships/' && node.props.lang === 'lv').length);
+api.lang = 'ru';
+assert.ok(find(HomeOverview({api}), node => node.type === 'a' && node.props.href === '/services/agency-white-label-partnerships/' && node.props.lang === 'en').length);
 data.services.enabled = false;
 assert.equal(byClass(HomeOverview({api}), 'dp-home-offer').length, 0);
 

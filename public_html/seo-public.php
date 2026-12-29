@@ -128,11 +128,11 @@ function dp_seo_languages(array $cms,array $item): array {
 function dp_seo_home(array $cms,string $lang): string {
     return rtrim(cms_route_prefix(),'/').cms_language_home_path($cms,$lang);
 }
-function dp_seo_path(string $slug=''): string {
-    return rtrim(cms_route_prefix(),'/').'/services/'.($slug!==''?$slug.'/':'');
+function dp_seo_path(string $slug='',string $lang='en'): string {
+    return rtrim(cms_route_prefix(),'/').($lang==='lv'?'/lv':'').'/services/'.($slug!==''?$slug.'/':'');
 }
-function dp_seo_url(array $cms,string $slug=''): string {
-    return rtrim(cms_base_url($cms),'/').'/services/'.($slug!==''?$slug.'/':'');
+function dp_seo_url(array $cms,string $slug='',string $lang='en'): string {
+    return rtrim(cms_base_url($cms),'/').($lang==='lv'?'/lv':'').'/services/'.($slug!==''?$slug.'/':'');
 }
 function dp_seo_404(array $cms): void {
     http_response_code(404);
@@ -246,6 +246,17 @@ function dp_seo_services(): array {
                 'Discuss your project'=>'Share the current workflow, tools and desired outcome. Integration scope, provider costs and ongoing maintenance can then be agreed before development.',
             ],
             'blog'=>'whatsapp-chat-or-ai-chatbot','blogTitle'=>'WhatsApp chat or AI chatbot?',
+            'i18n'=>['lv'=>[
+                'title'=>'Mākslīgā intelekta integrācija un biznesa automatizācija',
+                'intro'=>'DigitalPulse palīdz uzņēmumiem integrēt mākslīgo intelektu WordPress, WooCommerce un individuālās lietotnēs praktisku darba procesu atbalstam.',
+                'sections'=>[
+                    'Sāciet ar noderīgu uzdevumu'=>'Nosakiet, kuri darbi aizņem laiku un kas pārbaudīs rezultātus. Sākumā var apsvērt pieprasījumu šķirošanu, meklēšanu, satura melnrakstus un datu ieguvi no dokumentiem.',
+                    'Savienojiet esošos rīkus'=>'Izplānojiet vietnes vai lietotnes savienojumus ar apstiprinātiem datu avotiem un API. Nosakiet piekļuves tiesības, kļūdu apstrādi un veidu, kā sarežģītus pieprasījumus nodot cilvēkam.',
+                    'Izvērtējiet privātumu un kvalitāti'=>'Vienojieties par informāciju, ko drīkst nodot pakalpojuma sniedzējam, un par rezultātu pārbaudi. Svarīgus lēmumus un darbības apstiprina cilvēks.',
+                    'Pārrunāsim jūsu projektu'=>'Pastāstiet par pašreizējo darba procesu, izmantotajiem rīkiem un vēlamo rezultātu. Pirms izstrādes vienosimies par integrācijas apjomu, pakalpojumu izmaksām un turpmāko uzturēšanu.',
+                ],
+                'blogTitle'=>'WhatsApp čats vai mākslīgā intelekta čatbots?',
+            ]],
         ],
         'agency-white-label-partnerships'=>[
             'title'=>'Agency & White-label Development Partnerships',
@@ -257,8 +268,24 @@ function dp_seo_services(): array {
                 'Working together'=>'Share a brief, timescale and preferred collaboration model. Confidentiality, client communication and white-label arrangements can be discussed before work begins.',
             ],
             'blog'=>'custom-wordpress-business-website','blogTitle'=>'What a custom WordPress business website should include',
+            'i18n'=>['lv'=>[
+                'title'=>'Izstrādes sadarbība aģentūrām un white-label partneriem',
+                'intro'=>'DigitalPulse sadarbojas ar aģentūrām un uzņēmumiem WordPress, WooCommerce un individuālu tīmekļa lietotņu izstrādē.',
+                'sections'=>[
+                    'Elastīgs izstrādes atbalsts'=>'Pārrunāsim atbalstu esošam projektam, konkrētai funkcijai vai ilgtermiņa tehniskajiem darbiem. Par darbu apjomu, atbildību un saziņu vienojamies katrā projektā.',
+                    'WordPress un WooCommerce'=>'Darbi var ietvert pielāgotus spraudņus, Gutenberg vai ACF komponentes, integrācijas, kataloga prasības un esošu vietņu uzturēšanu.',
+                    'Individuālas tīmekļa lietotnes'=>'PHP, React, API un uzņēmuma darba procesus var plānot kopā ar projekta komandu. Pirms īstenošanas vienojamies par prasībām, piekļuvi un pieņemšanas kritērijiem.',
+                    'Sadarbības uzsākšana'=>'Nosūtiet projekta aprakstu, vēlamo termiņu un sadarbības modeli. Pirms darba sākuma varam pārrunāt konfidencialitāti, saziņu ar klientu un white-label nosacījumus.',
+                ],
+                'blogTitle'=>'Kas jāiekļauj pielāgotā WordPress uzņēmuma vietnē',
+            ]],
         ],
     ];
+}
+function dp_seo_service_languages(array $cms,array $service): array {
+    $langs=['en'];
+    if(isset($service['i18n']['lv'])&&in_array('lv',cms_language_codes($cms),true))$langs[]='lv';
+    return $langs;
 }
 function dp_seo_service_links(): void {
     foreach(dp_seo_services() as $slug=>$service)echo '<li><a lang="en" hreflang="en" href="'.cms_e(dp_seo_path($slug)).'">'.cms_e($service['title']).'</a></li>';
@@ -266,43 +293,106 @@ function dp_seo_service_links(): void {
 function dp_seo_service_handle(array $cms,string $path): void {
     if(!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','HEAD'],true))return;
     foreach(['api','login','admin','install','pwa','asset'] as $key)if(isset($_GET[$key]))return;
+    $lang='en';
+    if(str_starts_with($path,'lv/services/')){$lang='lv';$path=substr($path,3);}
     if($path!=='services'&&!str_starts_with($path,'services/'))return;
     $slug=$path==='services'?'':substr($path,9);$services=dp_seo_services();
     if($slug!==''&&!isset($services[$slug]))dp_seo_404($cms);
-    $target=dp_seo_path($slug);
+    if($lang==='lv'&&($slug===''||!in_array('lv',dp_seo_service_languages($cms,$services[$slug]),true)))dp_seo_404($cms);
+    $target=dp_seo_path($slug,$lang);
     if((string)(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)?:'/')!==$target){
         $query=(string)(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_QUERY)??'');
         header('Location: '.$target.($query!==''?'?'.$query:''),true,301);exit;
     }
     $service=$slug!==''?$services[$slug]:null;
+    if($service&&$lang==='lv')$service=array_replace($service,$service['i18n']['lv']);
     $title=$service['title']??'WordPress, WooCommerce & Custom Web Development Services';
     $intro=$service['intro']??'DigitalPulse provides custom WordPress plugins, WooCommerce development, bespoke PHP and React applications, and LPCMS websites for UK and European businesses.';
-    $canonical=dp_seo_url($cms,$slug);$base=rtrim(cms_base_url($cms),'/');$root=rtrim(cms_route_prefix(),'/');
+    $canonical=dp_seo_url($cms,$slug,$lang);$base=rtrim(cms_base_url($cms),'/');$root=rtrim(cms_route_prefix(),'/');
+    $labels=$lang==='lv'
+        ? ['home'=>'Sākums','services'=>'Pakalpojumi','locations'=>'Atrašanās vietas','portfolio'=>'Portfolio','blog'=>'Blogs','contact'=>'Kontakti','nav'=>'Galvenā navigācija','breadcrumb'=>'Ceļš','cta'=>'Pārrunāsim jūsu projektu','related'=>'Saistīts raksts','explore'=>'Citi izstrādes pakalpojumi','more'=>'Skatiet','markets'=>'apkalpotos tirgus','projects'=>'portfolio projektus','or'=>'vai','contactUs'=>'sazinieties ar DigitalPulse']
+        : ['home'=>'Home','services'=>'Services','locations'=>'Locations','portfolio'=>'Portfolio','blog'=>'Blog','contact'=>'Contact','nav'=>'Main navigation','breadcrumb'=>'Breadcrumb','cta'=>'Discuss your project','related'=>'Related reading','explore'=>'Explore other development services','more'=>'See','markets'=>'markets served','projects'=>'portfolio projects','or'=>'or','contactUs'=>'contact DigitalPulse'];
+    $home=dp_seo_home($cms,$lang);
+    $serviceNav=$lang==='lv'?$root.cms_pretty_path('pages','solutions',$cms,'lv').'#services':dp_seo_path();
+    $locations=dp_loc_path($cms,$lang);
+    $alternates=[];
+    if($service)foreach(dp_seo_service_languages($cms,$services[$slug]) as $alt)$alternates[$alt]=dp_seo_url($cms,$slug,$alt);
+    $defaultLang=strtolower((string)($cms['settings']['defaultLang']??'en'));
+    $libs=$cms['settings']['libraries']??[];
+    $activeThemeAssets=cms_active_theme_assets($cms);
     $org=dp_loc_org_graph($cms);
-    $crumbs=[['@type'=>'ListItem','position'=>1,'name'=>'Home','item'=>$base.'/'],['@type'=>'ListItem','position'=>2,'name'=>'Services','item'=>dp_seo_url($cms)]];
+    $crumbs=[['@type'=>'ListItem','position'=>1,'name'=>$labels['home'],'item'=>$base.cms_language_home_path($cms,$lang)],['@type'=>'ListItem','position'=>2,'name'=>$labels['services'],'item'=>$lang==='lv'?$base.cms_pretty_path('pages','solutions',$cms,'lv').'#services':dp_seo_url($cms)]];
     if($service)$crumbs[]=['@type'=>'ListItem','position'=>3,'name'=>$title,'item'=>$canonical];
-    $graph=[$org,['@type'=>$service?'WebPage':'CollectionPage','@id'=>$canonical.'#webpage','url'=>$canonical,'name'=>$title,'description'=>$intro,'inLanguage'=>'en','publisher'=>['@id'=>$org['@id']]],['@type'=>'BreadcrumbList','itemListElement'=>$crumbs]];
+    $graph=[$org,['@type'=>$service?'WebPage':'CollectionPage','@id'=>$canonical.'#webpage','url'=>$canonical,'name'=>$title,'description'=>$intro,'inLanguage'=>$lang,'publisher'=>['@id'=>$org['@id']]],['@type'=>'BreadcrumbList','itemListElement'=>$crumbs]];
     if($service)$graph[]=['@type'=>'Service','@id'=>$canonical.'#service','name'=>$title,'serviceType'=>$title,'description'=>$intro,'url'=>$canonical,'provider'=>['@id'=>$org['@id']],'areaServed'=>['United Kingdom','Europe']];
     header('Content-Type: text/html; charset=utf-8');
     ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="<?= cms_e($lang) ?>" data-lpcms-base="<?= cms_e($root) ?>" data-lpcms-server-lang="<?= cms_e($lang) ?>" data-lpcms-default-lang="<?= cms_e($defaultLang) ?>" data-lpcms-langs="<?= cms_e(implode(',',cms_language_codes($cms))) ?>" data-dp-service-languages="<?= cms_e(implode(',',array_keys($alternates?:['en'=>'']))) ?>" data-dp-groups="<?= cms_e(json_encode(dp_content_groups(),JSON_UNESCAPED_SLASHES)) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= cms_e($title) ?> | DigitalPulse</title><meta name="description" content="<?= cms_e($intro) ?>"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="<?= cms_e($canonical) ?>">
+<?php if(count($alternates)>1): foreach($alternates as $code=>$url): ?><link rel="alternate" hreflang="<?= cms_e($code) ?>" href="<?= cms_e($url) ?>"><?php endforeach; ?><link rel="alternate" hreflang="x-default" href="<?= cms_e($alternates[$defaultLang]??$alternates['en']) ?>"><?php endif; ?>
 <meta property="og:type" content="website"><meta property="og:site_name" content="DigitalPulse"><meta property="og:title" content="<?= cms_e($title) ?> | DigitalPulse"><meta property="og:description" content="<?= cms_e($intro) ?>"><meta property="og:url" content="<?= cms_e($canonical) ?>"><meta property="og:image" content="<?= cms_e($base.'/assets/img/digitalpulse-og.png') ?>"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="<?= cms_e(cms_favicon_href($cms)) ?>"><link rel="stylesheet" href="<?= cms_e($root.'/assets/css/location-pages.css?v=3') ?>">
-<style>.dp-seo-header{padding:1rem 0;border-bottom:1px solid #d9e1e8}.dp-seo-header .dp-wrap,.dp-seo-header nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.dp-seo-copy{max-width:850px;padding:2rem 0}.dp-seo-copy h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.12}.dp-seo-copy h2{margin-top:2rem}.dp-seo-copy p{line-height:1.75}.dp-seo-copy li{margin:.7rem 0}.dp-seo-copy a:not(.dp-btn){text-decoration:underline;text-underline-offset:3px}</style>
+<?php if(!empty($libs['bootstrap'])): ?><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"><?php endif; ?>
+<?php if(!empty($libs['bootstrapIcons'])): ?><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"><?php endif; ?>
+<link rel="stylesheet" href="<?= cms_e($root.'/assets/css/lpcms-app.css?v='.CMS_VERSION) ?>">
+<link rel="stylesheet" href="<?= cms_e($root.'/assets/theme.css?v='.(file_exists(DATA_FILE)?filemtime(DATA_FILE):time())) ?>">
+<?php foreach($activeThemeAssets['css']??[] as $themeCss): ?><link rel="stylesheet" href="<?= cms_e($themeCss) ?>"><?php endforeach; ?>
+<link rel="stylesheet" href="<?= cms_e($root.'/assets/css/dp-header-grid-v57.css?v=64') ?>">
+<link rel="stylesheet" href="<?= cms_e($root.'/assets/css/dp-ui-fixes-v68.css?v=69') ?>" data-dp-ui-version="68">
+<link rel="stylesheet" href="<?= cms_e($root.'/assets/css/dp-home-layout.css?v='.CMS_VERSION) ?>">
+<style>
+.dp-seo-header{padding:1rem 0;border-bottom:1px solid #d9e1e8}
+.dp-seo-header .dp-wrap,.dp-seo-header nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.dp-seo-copy{max-width:850px;padding:2rem 0}
+.dp-seo-copy h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.12}
+.dp-seo-copy h2{margin-top:2rem}
+.dp-seo-copy p{line-height:1.75}
+.dp-seo-copy li{margin:.7rem 0}
+.dp-seo-copy a:not(.dp-btn){text-decoration:underline;text-underline-offset:3px}
+.dp-seo-copy .btn-cms{font-size:1rem;font-weight:650!important}
+.dp-loc-page #content.dp-wrap{width:100%;max-width:100%;padding-inline:.75rem}
+.dp-seo-detail{max-width:none;padding-bottom:4rem}
+.dp-seo-detail h1{max-width:24ch}
+.dp-seo-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:2.5rem 0}
+.dp-seo-section{min-width:0;padding:26px;border:1px solid #e4e9f1;border-radius:20px;background:#f8faff;box-shadow:0 12px 30px #15233e0a}
+.dp-seo-section::before{content:"";display:block;width:36px;height:4px;margin-bottom:20px;border-radius:4px;background:#ff5a1f}
+.dp-seo-section h2{margin:0 0 12px;font-size:1.3rem;line-height:1.25}
+.dp-seo-section p{max-width:65ch;margin:0;color:#526078}
+.dp-seo-related{margin-top:3rem}
+.dp-seo-related h2{margin:0 0 1.25rem;font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.2}
+.dp-seo-related-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:0;list-style:none}
+.dp-seo-related-list li{min-width:0;margin:0}
+.dp-seo-related-list li:last-child:nth-child(odd){grid-column:1/-1}
+.dp-seo-copy .dp-seo-related-list a{display:flex;align-items:center;justify-content:space-between;gap:16px;height:100%;min-height:72px;padding:17px 20px;border:1px solid #e4e9f1;border-radius:15px;background:#fff;color:#17233b;font-weight:650;line-height:1.4;text-decoration:none;transition:border-color .2s,box-shadow .2s}
+.dp-seo-related-list a::after{content:"";flex:none;width:9px;height:9px;border-top:2px solid #d3450f;border-right:2px solid #d3450f;transform:rotate(45deg)}
+.dp-seo-related-list a:hover{border-color:#ff8b60;box-shadow:0 8px 24px #15233e12}
+.dp-seo-more{margin:2rem 0 0;color:#526078}
+@media(max-width:640px){.dp-seo-detail{padding-bottom:3rem}.dp-seo-sections,.dp-seo-related-list{grid-template-columns:1fr}.dp-seo-sections{margin:2rem 0}.dp-seo-section{padding:22px}.dp-seo-related{margin-top:2.5rem}}
+@media(max-width:359.98px){.dp-loc-page #content.dp-wrap{padding-inline:.55rem}}
+@media(min-width:1200px){.dp-loc-page #content.dp-wrap{width:min(calc(100% - 2 * var(--dp-header-gutter)),var(--dp-header-max));max-width:var(--dp-header-max);padding-inline:0}}
+</style>
 <script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@graph'=>$graph],JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?></script>
 </head><body class="dp-loc-page">
-<header class="dp-seo-header"><div class="dp-wrap"><a href="<?= cms_e($root.'/') ?>"><img src="<?= cms_e($root.'/assets/img/digitalpulse-logo.svg') ?>" width="180" height="44" alt="DigitalPulse"></a><nav aria-label="Main navigation"><a href="<?= cms_e($root.'/') ?>">Home</a><a href="<?= cms_e(dp_seo_path()) ?>">Services</a><a href="<?= cms_e($root.'/locations/') ?>">Locations</a><a href="<?= cms_e($root.'/#gallery') ?>">Portfolio</a><a href="<?= cms_e($root.'/#blog') ?>">Blog</a><a href="<?= cms_e($root.'/#contact') ?>">Contact</a></nav></div></header>
-<main id="content" class="dp-wrap"><article class="dp-seo-copy"><nav class="dp-breadcrumbs" aria-label="Breadcrumb"><a href="<?= cms_e($root.'/') ?>">Home</a> / <?php if($service): ?><a href="<?= cms_e(dp_seo_path()) ?>">Services</a> / <?php endif; ?><span aria-current="page"><?= cms_e($service?$title:'Services') ?></span></nav>
-<h1><?= cms_e($title) ?></h1><p class="dp-intro"><?= cms_e($intro) ?></p><p><a class="dp-btn dp-btn-primary" href="<?= cms_e($root.'/#contact') ?>">Discuss your project</a></p>
+<div id="dp-service-header-fallback"><header class="dp-seo-header"><div class="dp-wrap"><a href="<?= cms_e($home) ?>"><img src="<?= cms_e($root.'/assets/img/digitalpulse-logo.svg') ?>" width="180" height="44" alt="DigitalPulse"></a><nav aria-label="<?= cms_e($labels['nav']) ?>"><a href="<?= cms_e($home) ?>"><?= cms_e($labels['home']) ?></a><a href="<?= cms_e($serviceNav) ?>"><?= cms_e($labels['services']) ?></a><a href="<?= cms_e($locations) ?>"><?= cms_e($labels['locations']) ?></a><a href="<?= cms_e($home.'#gallery') ?>"><?= cms_e($labels['portfolio']) ?></a><a href="<?= cms_e($home.'#blog') ?>"><?= cms_e($labels['blog']) ?></a><a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contact']) ?></a><?php if(count($alternates)>1): foreach($alternates as $code=>$url): ?><a href="<?= cms_e($url) ?>" lang="<?= cms_e($code) ?>" hreflang="<?= cms_e($code) ?>"<?= $code===$lang?' aria-current="page"':'' ?>><?= strtoupper(cms_e($code)) ?></a><?php endforeach; endif; ?></nav></div></header></div><div id="dp-service-header-react"></div>
+<main id="content" class="dp-wrap"><article class="dp-seo-copy<?= $service?' dp-seo-detail':'' ?>"><nav class="dp-breadcrumbs" aria-label="<?= cms_e($labels['breadcrumb']) ?>"><a href="<?= cms_e($home) ?>"><?= cms_e($labels['home']) ?></a> / <?php if($service): ?><a href="<?= cms_e($serviceNav) ?>"><?= cms_e($labels['services']) ?></a> / <?php endif; ?><span aria-current="page"><?= cms_e($service?$title:$labels['services']) ?></span></nav>
+<h1><?= cms_e($title) ?></h1><p class="dp-intro"><?= cms_e($intro) ?></p><p><a class="dp-btn btn-cms" href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['cta']) ?></a></p>
 <?php if($service): ?>
-<?php foreach($service['sections'] as $heading=>$copy): ?><section><h2><?= cms_e($heading) ?></h2><p><?= cms_e($copy) ?></p></section><?php endforeach; ?>
-<?php foreach($cms['blog']['items']??[] as $post): if(($post['slug']??'')===$service['blog']&&dp_seo_indexable($post)&&!empty($cms['blog']['enabled'])): ?><p>Related reading: <a href="<?= cms_e($root.cms_pretty_path('blog',$service['blog'],$cms,'en')) ?>"><?= cms_e($service['blogTitle']) ?></a></p><?php break; endif; endforeach; ?>
+<div class="dp-seo-sections"><?php foreach($service['sections'] as $heading=>$copy): ?><section class="dp-seo-section"><h2><?= cms_e($heading) ?></h2><p><?= cms_e($copy) ?></p></section><?php endforeach; ?></div>
+<?php foreach($cms['blog']['items']??[] as $post): if(($post['slug']??'')===$service['blog']&&dp_seo_indexable($post)&&!empty($cms['blog']['enabled'])): $blogLang=$lang==='lv'&&isset($post['i18n']['lv']['title'])?'lv':'en'; $blogTitle=$blogLang==='lv'?$service['blogTitle']:$services[$slug]['blogTitle']; ?><p><?= cms_e($labels['related']) ?>: <a lang="<?= cms_e($blogLang) ?>" hreflang="<?= cms_e($blogLang) ?>" href="<?= cms_e($root.cms_pretty_path('blog',$service['blog'],$cms,$blogLang)) ?>"><?= cms_e($blogTitle) ?></a></p><?php break; endif; endforeach; ?>
 <?php if($slug==='flat-file-cms-development'): ?><p><a href="https://lpcms.dev4.click/">Visit the LPCMS project website</a>.</p><?php endif; ?>
-<h2>Explore other development services</h2>
+<section class="dp-seo-related"><h2><?= cms_e($labels['explore']) ?></h2>
 <?php else: ?><h2>Explore our development services</h2><?php endif; ?>
-<ul><?php foreach($services as $key=>$entry): if($key===$slug)continue; ?><li><a href="<?= cms_e(dp_seo_path($key)) ?>"><?= cms_e($entry['title']) ?></a><?php if(!$service): ?><p><?= cms_e($entry['intro']) ?></p><?php endif; ?></li><?php endforeach; ?></ul>
-<p>See <a href="<?= cms_e($root.'/locations/') ?>">markets served</a>, browse <a href="<?= cms_e($root.'/#gallery') ?>">portfolio projects</a>, or <a href="<?= cms_e($root.'/#contact') ?>">contact DigitalPulse</a>.</p>
-</article></main><footer class="dp-footer"><div class="dp-wrap"><a href="<?= cms_e($root.'/') ?>">DigitalPulse</a> · <a href="<?= cms_e($root.'/#contact') ?>">Contact</a></div></footer></body></html>
+<ul<?= $service?' class="dp-seo-related-list"':'' ?>><?php foreach($services as $key=>$entry): if($key===$slug)continue; $linkLang=$lang==='lv'&&in_array('lv',dp_seo_service_languages($cms,$entry),true)?'lv':'en'; $linkEntry=$linkLang==='lv'?array_replace($entry,$entry['i18n']['lv']):$entry; ?><li><a lang="<?= cms_e($linkLang) ?>" hreflang="<?= cms_e($linkLang) ?>" href="<?= cms_e(dp_seo_path($key,$linkLang)) ?>"><?= cms_e($linkEntry['title']) ?></a><?php if(!$service): ?><p><?= cms_e($entry['intro']) ?></p><?php endif; ?></li><?php endforeach; ?></ul>
+<?php if($service): ?></section><?php endif; ?>
+<p<?= $service?' class="dp-seo-more"':'' ?>><?= cms_e($labels['more']) ?> <a href="<?= cms_e($locations) ?>"><?= cms_e($labels['markets']) ?></a>, <a href="<?= cms_e($home.'#gallery') ?>"><?= cms_e($labels['projects']) ?></a> <?= cms_e($labels['or']) ?> <a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contactUs']) ?></a>.</p>
+</article></main><div id="dp-service-footer-fallback"><footer class="dp-footer"><div class="dp-wrap"><a href="<?= cms_e($home) ?>">DigitalPulse</a> · <a href="<?= cms_e($home.'#contact') ?>"><?= cms_e($labels['contact']) ?></a></div></footer></div><div id="dp-service-footer-react"></div><div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" defer></script>
+<?php if(!empty($cms['settings']['hcaptcha']['enabled'])): ?><script src="https://js.hcaptcha.com/1/api.js?hl=<?= rawurlencode($lang) ?>" async defer></script><?php endif; ?>
+<?php foreach($activeThemeAssets['js']??[] as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" defer></script><?php endforeach; ?>
+<script src="<?= cms_e($root.'/assets/js/dp-navigation.js?v='.CMS_VERSION) ?>" defer></script>
+<script src="<?= cms_e($root.'/assets/js/dp-home-components.js?v='.CMS_VERSION) ?>" defer></script>
+<script src="<?= cms_e($root.'/assets/js/lpcms-public-seo-v72.js?v='.CMS_VERSION) ?>" defer></script>
+</body></html>
 <?php exit;
 }

@@ -45,7 +45,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.122');
+define('CMS_VERSION', '0.11.126');
 define('DATA_FILE', __DIR__ . '/data.json');
 require_once __DIR__ . '/lpcms-storage.php';
 require_once __DIR__ . '/lpcms-graphql.php';
@@ -454,6 +454,7 @@ function cms_default_data(): array {
       'logoText' => 'LPCMS',
       'logoImage' => '',
       'sticky' => true,
+      'agencyLinkEnabled' => true,
       'menu' => [
         ['label' => 'Home', 'href' => '#home', 'target' => '_self', 'children' => []],
         ['label' => 'About', 'href' => '#about', 'target' => '_self', 'children' => []],

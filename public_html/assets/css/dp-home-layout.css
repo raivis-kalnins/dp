@@ -535,6 +535,7 @@
 .dp-home-support-card button { padding: 0; border: 0; background: none; text-align: left; }
 .dp-home-options summary:focus-visible, .dp-home-support-card summary:focus-visible, .dp-home-demo-tabs button:focus-visible { outline: 2px solid #cf481b; outline-offset: 2px; }
 #main-content :is(.btn-cms, .btn-ghost, .dpr-secondary) { font-weight: 650 !important; }
+#main-content #contact .section-title .eyebrow, #main-content #contact .contact-location-card strong { color: #d3450f !important; }
 #main-content #contact .contact-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem !important; }
 #main-content #contact .contact-actions > :is(button, a) {
   display: inline-flex;

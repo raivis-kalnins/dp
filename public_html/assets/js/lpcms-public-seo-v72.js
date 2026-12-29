@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.122';
+    window.__digitalPulseUiBuild='0.11.126';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -8,6 +8,9 @@
     window.__lpcmsInstallPrompt=null;
     window.addEventListener('appinstalled',()=>{ window.__lpcmsInstallPrompt=null; window.dispatchEvent(new CustomEvent('lpcms:install-ready')); });
     const rootEl = document.getElementById('root');
+    const serviceHeader = document.getElementById('dp-service-header-react');
+    const serviceFooter = document.getElementById('dp-service-footer-react');
+    const serviceShell = !!(serviceHeader && serviceFooter);
     const rootDataset = document.documentElement?.dataset || {};
     const CONTENT_GROUPS = JSON.parse(rootDataset.dpGroups || '{}');
     const SECTION_IDS = {wpThemes:'wp-themes',contentList:'content-list',adminShowcase:'admin-tools',demoIntake:'demo-request'};
@@ -426,7 +429,7 @@
       const [dirty,setDirty] = useState(false);
       const [savePrompt,setSavePrompt] = useState(null);
       const [showScrollUp,setShowScrollUp] = useState(()=>window.scrollY>200);
-      const admin = boot.admin;
+      const admin = !serviceShell && boot.admin;
       const csrf = boot.csrf;
       const theme = data.settings.theme || {};
       window.__LPCMS_MEDIA_SETTINGS = data.settings.media || {};
@@ -438,6 +441,7 @@
       }
       function t(text){ return translatedText(lang,text); }
       function href(v){ return typeof v==='string'&&v.startsWith('#')?sectionHref(lang,v):internalHref(lang,v); }
+      function serviceHref(slug){ return (CMS_BASE_PATH||'')+(lang==='lv'?'/lv':'')+'/services/'+slug+'/'; }
       useEffect(()=>{const update=()=>setShowScrollUp(window.scrollY>200);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
 
       useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
@@ -479,7 +483,13 @@
       useEffect(()=>{ const token=new URLSearchParams(location.search).get('recover-cart'); if(!token)return; fetch('?api=abandoned-cart-recover&token='+encodeURIComponent(token)).then(r=>cmsResponseJson(r)).then(j=>{if(j.ok&&Array.isArray(j.cart?.lines)){setShopCartItems(j.cart.lines);setModal({type:'cart',email:j.email||''});setNotice('Your saved cart has been restored.');const u=new URL(location.href);u.searchParams.delete('recover-cart');history.replaceState({},'',u.pathname+u.search+u.hash);}}).catch(()=>{}); },[]);
 
       useEffect(()=>{ if(bootReady){ document.documentElement.classList.remove('dp-booting'); if(!bootError && rootEl.querySelector('.site-header')){ const fallback=document.getElementById('dp-public-html'); if(fallback)fallback.remove(); } } },[bootReady,bootError]);
-      if(!bootReady) return document.getElementById('dp-public-html') ? null : h('div',{className:'lpcms-boot-screen','aria-hidden':'true'});
+      useEffect(()=>{
+        if(!serviceShell||!bootReady||bootError)return;
+        const fallbacks=[document.getElementById('dp-service-header-fallback'),document.getElementById('dp-service-footer-fallback')].filter(Boolean);
+        fallbacks.forEach(node=>{node.hidden=true;});
+        return()=>fallbacks.forEach(node=>{node.hidden=false;});
+      },[bootReady,bootError]);
+      if(!bootReady) return serviceShell || document.getElementById('dp-public-html') ? null : h('div',{className:'lpcms-boot-screen','aria-hidden':'true'});
       if(bootError) return h('main',{className:'lpcms-boot-error',role:'alert'},h('strong',null,'Website could not be loaded.'),h('span',null,bootError));
 
       function numberValue(v){ if(typeof v==='number') return v; const m=String(v||'').replace(',','.').match(/[0-9]+(?:\.[0-9]+)?/); return m ? Number(m[0]) : 0; }
@@ -509,21 +519,23 @@
       function requestSavePrompt(message){ setSavePrompt(current=>current||{message:message||'You have unsaved inline changes. Save them now?'}); }
       async function save(options={}){ const silent=!!options?.silent; try{ const r=await fetch('?api=save',{method:'POST',headers:{'Content-Type':'application/json','X-CMS-CSRF':csrf},body:JSON.stringify(data)}); const j=await cmsResponseJson(r); if(j.ok){setData(j.data);setDirty(false);if(!silent)setNotice('Saved to data.json');return {ok:true,data:j.data};} const error=j.error||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; }catch(err){ const error=err?.message||'Save failed'; if(!silent)setNotice(error); return {ok:false,error}; } }
       async function logout(){ await fetch('?api=logout',{method:'POST',headers:{'X-CMS-CSRF':csrf}}); location.reload(); }
-      const api = {data,setData,update,updateLocalized,localizedPath:(path)=>localizedDataPath(path,lang),localizedValue,replace,Editable,admin,t,href,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
+      const api = {data,setData,update,updateLocalized,localizedPath:(path)=>localizedDataPath(path,lang),localizedValue,replace,Editable,admin,t,href,serviceHref,email:boot.email,role:boot.role||'',isSuper:!!boot.isSuper,setModal,lang,setLang,save,logout,dirty,notice,setNotice,adminOpen,setAdminOpen,adminRequestedTab,setAdminRequestedTab,csrf,boot,setBoot,quoteItems,shopCartItems,addToQuote,addToCart,removeQuote,clearQuote,removeCart,clearCart,cartTotal,quoteMessage,orderMessage,formatProductPrice,productPriceValue,productOldPriceValue,variationLabel,productVariationList};
       const sectionRegistry={hero:PreviewHero,about:About,stats:Stats,features:FeatureBlocks,services:Services,wpThemes:WpThemes,process:Process,gallery:Gallery,apps:DigitalPulseApps,testimonials:Testimonials,cards:ImageCards,contentList:ContentList,team:TeamLead,growth:GrowthMarketing,industries:Industries,logos:LogoStrip,products:Products,booking:Booking,adminShowcase:AdminShowcase,pricing:Pricing,demoIntake:DemoIntake,blog:Blog,faq:FAQ,contact:Contact,cta:CTA};
       const groupSections=boot.route?.item?.dpSections;
       const isHome=!boot.route?.item;
       const visibleSections=Array.isArray(groupSections)?groupSections:(isHome?['hero','contact']:[]);
+      const serviceLanguages=String(document.documentElement.dataset.dpServiceLanguages||'').split(',').filter(Boolean);
+      const headerApi=serviceShell?{...api,data:{...data,settings:{...data.settings,languages:(data.settings.languages||[]).filter(item=>serviceLanguages.includes(String(item.code||'').toLowerCase()))}}}:api;
       return h(InlineEditContext.Provider,{value:{data,admin,update,requestSavePrompt,csrf,setNotice,lang}},
-        h(Header,{api}),
-        h('main',{id:'main-content'},
+        serviceShell?ReactDOM.createPortal(h(Header,{api:headerApi}),serviceHeader):h(Header,{api}),
+        !serviceShell&&h('main',{id:'main-content'},
           boot.route?.item && !groupSections && h(RoutePage,{api,route:boot.route}),
           groupSections && h('div',{className:'dp-page-intro'},h(Container,{api},h('h1',null,translate(api,boot.route.item,'title')),h('p',null,translate(api,boot.route.item,'excerpt')))),
           boot.route?.item?.dpDirectory && h(SectionDirectory,{api}),
           ...visibleSections.map(key=>{const Comp=sectionRegistry[key];if(!Comp||!data[key]?.enabled)return null;const pattern=String(data.settings?.sectionPatterns?.[key]||'1');return h(React.Fragment,{key},h('div',{id:key==='cta'?'cta':undefined,className:'section-pattern-'+pattern},h(Comp,{api,home:isHome})),isHome&&key==='hero'&&h(HomeOverview,{api}));}),
           isHome && window.DigitalPulseReviews && h(window.DigitalPulseReviews,{api})
         ),
-        h(Footer,{api}),
+        serviceShell?ReactDOM.createPortal(h(Footer,{api}),serviceFooter):h(Footer,{api}),
         showScrollUp && h('button',{type:'button',className:'btn-cms scroll-up','aria-label':api.t('Scroll to top'),onClick:()=>scrollTo({top:0,behavior:'smooth'})},'↑'),
         data.products?.basketEnabled && quoteItems.length>0 && h('button',{className:'btn-cms basket-btn quote-floating',onClick:()=>setModal({type:'basket'})}, icon('bi bi-bag'), ' Quote ', h('span',{className:'basket-count'},quoteItems.length)),
         data.products?.shopEnabled && data.products?.cartEnabled && shopCartItems.length>0 && h('button',{className:'btn-cms basket-btn cart-floating',onClick:()=>setModal({type:'cart'})}, icon('bi bi-cart3'), ' Cart ', h('span',{className:'basket-count'},shopCartItems.length)),

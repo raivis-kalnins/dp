@@ -78,4 +78,27 @@ api.data.chatbot = {enabled: true, position: 'left'};
 assert.match(render().props.className, /with-chat/);
 api.data.chatbot.position = 'right';
 assert.doesNotMatch(render().props.className, /with-chat/);
-console.log('Quick contact actions, validation and chat positioning passed.');
+
+const tracked = [];
+let consent = 'no';
+const analytics = {
+  window: {__cmsGaLoaded: true, gtag: (...args) => tracked.push(args)},
+  localStorage: {getItem: () => consent}
+};
+const trackingStart = source.indexOf('    function trackContact(');
+const trackingEnd = source.indexOf('    function translate(', trackingStart);
+assert.ok(trackingStart >= 0 && trackingEnd > trackingStart);
+vm.runInNewContext(source.slice(trackingStart, trackingEnd) + '\nthis.track = trackContact;', analytics);
+const trackingData = {settings: {analytics: {ga4Id:'G-TEST', loadAfterCookieConsent:true}, cookies: {enabled:true}}};
+analytics.track(trackingData, 'whatsapp');
+assert.equal(tracked.length, 0);
+consent = 'yes';
+analytics.track(trackingData, 'whatsapp');
+analytics.track(trackingData, 'form');
+assert.equal(tracked[0][0], 'event');
+assert.equal(tracked[0][1], 'contact');
+assert.deepEqual(Object.keys(tracked[0][2]), ['method']);
+assert.equal(tracked[0][2].method, 'whatsapp');
+assert.equal(tracked[1][1], 'generate_lead');
+assert.deepEqual(Object.keys(tracked[1][2]), ['method']);
+console.log('Quick contact actions, consent-aware analytics and chat positioning passed.');
