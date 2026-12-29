@@ -236,6 +236,28 @@ function dp_seo_services(): array {
             ],
             'blog'=>'lpcms-vs-wordpress','blogTitle'=>'LPCMS vs WordPress: choosing the right CMS',
         ],
+        'ai-integration-automation'=>[
+            'title'=>'AI Integration & Business Automation',
+            'intro'=>'DigitalPulse helps businesses integrate AI into WordPress, WooCommerce and custom applications to support practical workflows.',
+            'sections'=>[
+                'Start with a useful task'=>'Identify the work that consumes time and the people who will review the results. Suitable starting points can include enquiry sorting, search, draft content and document data extraction.',
+                'Integrate with existing tools'=>'Plan how the website or application connects to approved data sources and APIs. Define access permissions, error handling and an appropriate way to hand complex requests to a person.',
+                'Review privacy and quality'=>'Agree on the information that can be shared with a provider and how outputs will be checked. Important decisions and actions should remain subject to human review.',
+                'Discuss your project'=>'Share the current workflow, tools and desired outcome. Integration scope, provider costs and ongoing maintenance can then be agreed before development.',
+            ],
+            'blog'=>'whatsapp-chat-or-ai-chatbot','blogTitle'=>'WhatsApp chat or AI chatbot?',
+        ],
+        'agency-white-label-partnerships'=>[
+            'title'=>'Agency & White-label Development Partnerships',
+            'intro'=>'DigitalPulse works with agencies and businesses on WordPress, WooCommerce and custom web application development.',
+            'sections'=>[
+                'Flexible development support'=>'Discuss support for an existing project, a defined feature or ongoing technical work. The scope, responsibilities and communication process are agreed for each engagement.',
+                'WordPress and WooCommerce'=>'Work can include custom plugins, Gutenberg or ACF components, integrations, catalogue requirements and maintenance of existing websites.',
+                'Custom web applications'=>'PHP, React, APIs and business workflows can be scoped alongside the wider project team. Requirements, access and acceptance criteria are agreed before implementation.',
+                'Working together'=>'Share a brief, timescale and preferred collaboration model. Confidentiality, client communication and white-label arrangements can be discussed before work begins.',
+            ],
+            'blog'=>'custom-wordpress-business-website','blogTitle'=>'What a custom WordPress business website should include',
+        ],
     ];
 }
 function dp_seo_service_links(): void {

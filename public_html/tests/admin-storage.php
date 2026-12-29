@@ -9,7 +9,7 @@ foreach (['index.php', 'google-reviews.php', 'seo-public.php', 'location-pages.p
 foreach (['i18n.json', 'storage-i18n.json'] as $file) {
   if (!copy(dirname(__DIR__) . '/assets/' . $file, $web . '/assets/' . $file)) throw new RuntimeException('Could not prepare fixture: ' . $file);
 }
-file_put_contents($web . '/data.json', json_encode(['hero' => ['enabled' => true]], JSON_THROW_ON_ERROR));
+file_put_contents($web . '/data.json', json_encode(['hero' => ['enabled' => true], 'settings' => ['forms' => ['storeSubmissions' => false]]], JSON_THROW_ON_ERROR));
 $config = ['secret' => str_repeat('a', 64), 'admin_password' => 'fixture-admin-password', 'admin_email' => 'fixture@example.test'];
 file_put_contents($base . '/cms-config.php', '<?php return ' . var_export($config, true) . ';');
 function check($condition, string $message): void { if (!$condition) throw new RuntimeException($message); }
@@ -67,7 +67,7 @@ session_start();
 $_SESSION = ['cms_admin_email' => 'fixture@example.test', 'cms_admin_role' => 'super', 'cms_csrf' => $csrf, 'cms_super_verified' => $csrf];
 session_write_close();
 $env = array_merge($_ENV, ['PATH' => getenv('PATH'), 'LPCMS_STORAGE_DIR' => $base . '/private', 'LPCMS_CONFIG_FILE' => $base . '/cms-config.php']);
-$server = proc_open([PHP_BINARY, '-d', 'session.save_path=' . $sessions, '-S', $address, '-t', $web], [0 => ['pipe','r'], 1 => ['file', $base . '/server.log', 'a'], 2 => ['file', $base . '/server.log', 'a']], $pipes, $base, $env);
+$server = proc_open([PHP_BINARY, '-d', 'session.save_path=' . $sessions, '-d', 'sendmail_path=/bin/false', '-S', $address, '-t', $web], [0 => ['pipe','r'], 1 => ['file', $base . '/server.log', 'a'], 2 => ['file', $base . '/server.log', 'a']], $pipes, $base, $env);
 if (!is_resource($server)) throw new RuntimeException('Could not start fixture server.');
 try {
   fclose($pipes[0]);
@@ -101,10 +101,25 @@ try {
   check(($boot['data']['hero']['lpcmsSlide']['image'] ?? '') === '/assets/img/preview-hero-lpcms-v2.svg', 'Existing data without the LPCMS slide receives its new default.');
   $revision = $boot['storageRevision'];
   $data = $boot['data'];
+  $submission = ['name' => 'Fixture', 'email' => 'sender@example.test', 'service' => 'Website development', 'message' => 'Test request'];
+  [$status, $body] = request($url . '?api=form', '', $submission);
+  check($status === 502 && empty(json_decode($body, true)['ok']), 'Undelivered and unsaved submissions return an error.');
+  $data['settings']['forms']['storeSubmissions'] = true;
   $data['blog']['items'][] = ['slug' => 'fixture-post', 'title' => 'Fixture post'];
   [$status, $body] = request($url . '?api=save', $session, $data, $csrf, $revision);
   $saved = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
   check($status === 200 && !empty($saved['ok']) && $saved['storageRevision'] !== $revision, 'Admin hybrid save succeeds and returns a new revision.');
+  [$status, $body] = request($url . '?api=form', '', $submission);
+  check($status === 200 && !empty(json_decode($body, true)['ok']), 'A saved submission is acknowledged when mail fails.');
+  [$status, $body] = request($url . '?api=site', $session);
+  $afterForm = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+  check(($afterForm['data']['settings']['forms']['submissions'][0]['service'] ?? '') === 'Website development', 'The selected service is saved with the request.');
+  $submission['service'] = str_repeat('Ā', 201);
+  [$status] = request($url . '?api=form', '', $submission);
+  check($status === 200, 'A long multibyte service name can be submitted.');
+  [$status, $body] = request($url . '?api=site', $session);
+  $afterForm = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+  check(($afterForm['data']['settings']['forms']['submissions'][1]['service'] ?? '') === str_repeat('Ā', 200), 'Service names are truncated without breaking UTF-8.');
   check(is_file($base . '/private/content.sqlite'), 'New blog record is persisted in private SQLite.');
   [$status] = request($url . '?api=save', $session, $data, $csrf, $revision);
   check($status === 409, 'Stale admin save is rejected.');

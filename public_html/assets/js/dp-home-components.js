@@ -40,6 +40,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
       const slide=slides[active]||slides[0], controls=pauseLabels[api.lang]||pauseLabels.en;
       const title=api.localizedValue(slide.path+'.title')||'';
       const text=api.localizedValue(slide.path+(slide.path.startsWith('services.')||slide.path==='hero.lpcmsSlide'?'.text':'.subtitle'))||'';
+      const experienceIndex=(api.data.stats?.items||[]).findIndex(item=>/web experience/i.test(item.label||''));
       const tabLabel=item=>{
         const label=item.labelPath?api.localizedValue(item.labelPath):api.t(item.label);
         return item.path==='apps'?window.DigitalPulseNavigation.formatAppsLabel(label,api.lang):label;
@@ -53,6 +54,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
             h('div',{className:'dp-preview-copy'},
               h('div',{className:'dp-preview-market'},'UK & EU'),
               h(api.Editable,{path:'hero.slides.0.title',tag:'h1'}),
+              api.data.stats?.enabled!==false&&experienceIndex>=0&&h('p',{className:'dp-preview-experience'},h(api.Editable,{path:`stats.items.${experienceIndex}.number`,tag:'strong'}),' ',h(api.Editable,{path:`stats.items.${experienceIndex}.label`,tag:'span'})),
               h('div',{key:slide.path,className:'dp-preview-slide-copy'},
                 slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.title',tag:'h2'}):h('h2',null,title),
                 slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.text',tag:'p'}):h('p',null,text)
@@ -105,6 +107,9 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
 
     function HomeDetails({api}){
       const {shop={},ai={},support={}}=api.data.homeOverview;
+      const serviceItems=api.data.services?.items||[];
+      const shopIndex=serviceItems.findIndex(item=>/WooCommerce/i.test(item.title||''));
+      const aiIndex=serviceItems.findIndex(item=>/\bAI\b/i.test(item.title||''));
       const [activeDemo,setActiveDemo]=useState(0);
       const demos=shop.demos||[];
       const selectedDemo=demos[activeDemo]||demos[0];
@@ -123,7 +128,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
               field('shop.heading','h3'),
               checkList(shop.features,'shop.features'),
               h('div',{className:'dp-home-actions'},
-                h('button',{type:'button',className:'btn-cms',onClick:()=>api.setModal({type:'form'})},api.localizedValue('homeOverview.shop.buttonText'),' ↗'),
+                h('button',{type:'button',className:'btn-cms',onClick:()=>api.setModal({type:'form',service:shopIndex>=0?api.localizedValue(`services.items.${shopIndex}.title`):''})},api.localizedValue('homeOverview.shop.buttonText'),' ↗'),
                 h('a',{className:'dp-home-more',href:api.href('#pricing')},api.t('Pricing'),' →')
               )
             ),
@@ -152,16 +157,17 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
             checkList(item.features,`ai.items.${i}.features`)
           ))),
           h('div',{className:'dp-home-ai-note'},h('div',null,field('ai.noteTitle','strong'),field('ai.noteText','p')),
-            h('button',{type:'button',className:'btn-cms',onClick:()=>api.setModal({type:'form'})},api.localizedValue('homeOverview.ai.buttonText'),' ↗')),
-          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:api.href('#growth')},api.t('Features'),' →'),h('a',{className:'dp-home-more',href:api.href('#services')},api.t('Services'),' ↗'))
+            h('button',{type:'button',className:'btn-cms',onClick:()=>api.setModal({type:'form',service:aiIndex>=0?api.localizedValue(`services.items.${aiIndex}.title`):''})},api.localizedValue('homeOverview.ai.buttonText'),' ↗')),
+          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:'/services/ai-integration-automation/',lang:'en',hrefLang:'en'},api.t('Learn more'),' →'),h('a',{className:'dp-home-more',href:api.href('#services')},api.t('Services'),' ↗'))
         )),
         h('section',{className:'dp-home-section dp-home-support'},h(Container,{api},
           h('div',{className:'dp-home-heading'},field('support.title','h2'),h('a',{href:api.href('#services')},api.t('Services'),' ↗')),
           h('div',{className:'dp-home-grid'},(support.items||[]).map((item,i)=>h('article',{className:'dp-home-service dp-home-support-card',key:i},
             icon(item.icon||'bi bi-stars'),field(`support.items.${i}.title`,'h3'),field(`support.items.${i}.text`,'p'),
             h('details',null,h('summary',null,api.localizedValue('homeOverview.support.label')),field(`support.items.${i}.body`,'p'),
-              h('button',{type:'button',className:'dp-home-more',onClick:()=>api.setModal({type:'form'})},api.localizedValue('homeOverview.shop.buttonText'),' ↗'))
-          )))
+              h('button',{type:'button',className:'dp-home-more',onClick:()=>api.setModal({type:'form',service:api.localizedValue(`homeOverview.support.items.${i}.title`)})},api.localizedValue('homeOverview.shop.buttonText'),' ↗'))
+          ))),
+          h('div',{className:'dp-home-actions'},h('a',{className:'dp-home-more',href:'/services/agency-white-label-partnerships/',lang:'en',hrefLang:'en'},api.t('Agency partnerships'),' →'))
         ))
       );
     }

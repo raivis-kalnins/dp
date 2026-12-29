@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.116';
+    window.__digitalPulseUiBuild='0.11.122';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -2579,6 +2579,9 @@
       function setQuestions(text){api.updateLocalized('chatbot.suggestedQuestions',text.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8));}
       const main=h('div',{className:'admin-card'},
         h('h4',{className:'h5'},'Website chat button'),
+        h(Bool,{api,path:'contact.quickContact.enabled',label:'Enable quick contact panel'}),
+        h('p',{className:'small muted'},'The quick contact panel uses the phone and email from Contact and opens the existing contact form. WhatsApp requires an international phone number.'),
+        h(Field,{label:'Pre-filled WhatsApp message'},h('textarea',{className:'form-control',rows:3,value:api.localizedValue('chatbot.whatsapp.message')??'',onChange:e=>api.updateLocalized('chatbot.whatsapp.message',e.target.value)})),
         h('p',{className:'small muted'},'Choose one visitor chat option. The launcher stays in a bottom corner and does not overlap the cart or scroll-up controls.'),
         h(Bool,{api,path:'chatbot.enabled',label:'Enable website chat button'}),
         h(Field,{label:'Chat type'},h('select',{className:'form-select',value:mode,onChange:e=>api.update('chatbot.mode',e.target.value)},h('option',{value:'chatbot'},'AI chatbot'),h('option',{value:'whatsapp'},'WhatsApp'))),
@@ -2593,8 +2596,7 @@
         ),
         mode==='whatsapp'&&h(React.Fragment,null,
           h(Txt,{api,path:'chatbot.whatsapp.number',label:'WhatsApp number with country code'}),
-          h(Txt,{api,path:'chatbot.whatsapp.buttonText',label:'Button label'}),
-          h(Field,{label:'Pre-filled WhatsApp message'},h('textarea',{className:'form-control',rows:3,value:api.localizedValue('chatbot.whatsapp.message')??'',onChange:e=>api.updateLocalized('chatbot.whatsapp.message',e.target.value)}))
+          h(Txt,{api,path:'chatbot.whatsapp.buttonText',label:'Button label'})
         )
       );
       const technical=api.isSuper&&mode==='chatbot'?h('div',{className:'admin-card technical-box'},

@@ -1,5 +1,5 @@
   (() => {
-    window.__digitalPulseUiBuild='0.11.116';
+    window.__digitalPulseUiBuild='0.11.122';
     const rh = React.createElement;
     const {useEffect, useMemo, useState, useRef} = React;
     // Let Chromium expose its native PWA install UI. We intentionally do not
@@ -530,6 +530,7 @@
         admin && h(AdminPanel,{api,open:adminOpen,onClose:()=>setAdminOpen(false)}),
         h(GlobalImageLightbox),
         h(CookieBanner,{api}),
+        data.contact?.enabled && data.contact?.quickContact?.enabled!==false && !admin && h(QuickContact,{api}),
         data.chatbot?.enabled && !admin && h(ChatbotWidget,{api}),
         modal && h(Modal,{modal,setModal,api}),
         savePrompt && h(SaveChangesDialog,{api,prompt:savePrompt,onClose:()=>setSavePrompt(null)}),
@@ -544,6 +545,13 @@
       window.__cmsGaLoaded=true;
       const s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id); document.head.appendChild(s);
       window.dataLayer=window.dataLayer||[]; function gtag(){dataLayer.push(arguments)} window.gtag=gtag; gtag('js',new Date()); gtag('config',id);
+    }
+
+    function trackContact(data,method){
+      const analytics=data.settings?.analytics||{};
+      if(!analytics.ga4Id || !window.__cmsGaLoaded || typeof window.gtag!=='function')return;
+      if(analytics.loadAfterCookieConsent && data.settings?.cookies?.enabled && localStorage.getItem('cms_cookie_ok')!=='yes')return;
+      window.gtag('event',method==='form'?'generate_lead':'contact',{method});
     }
 
     function translate(api,obj,key){ const raw=obj?.i18n?.[api.lang]?.[key] ?? obj?.[key] ?? ''; return api.t(raw); }
@@ -1481,6 +1489,71 @@
       );
     }
 
+    function contactTargets(contact){
+      const phone=String(contact?.details?.phone||'').trim();
+      const digits=phone.replace(/\D/g,'');
+      const phoneHref=/^\+?[0-9\s().-]+$/.test(phone)&&digits.length>=8&&digits.length<=15?'tel:'+phone.replace(/[^\d+]/g,''):'';
+      const email=String(contact?.details?.email||'').trim();
+      return {
+        phone:phoneHref,
+        email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?'mailto:'+email:'',
+        whatsapp:phoneHref&&phone.startsWith('+')?'https://wa.me/'+digits:''
+      };
+    }
+
+    function QuickContact({api}){
+      const [open,setOpen]=useState(false);
+      const [chatOpen,setChatOpen]=useState(false);
+      const [message,setMessage]=useState(()=>String(api.localizedValue('chatbot.whatsapp.message')||api.t('Hi! I would like to ask about your services.')));
+      const root=useRef(null);
+      const toggle=useRef(null);
+      const targets=contactTargets(api.data.contact);
+      const hasLeftChat=api.data.chatbot?.enabled&&api.data.chatbot.position!=='right';
+      useEffect(()=>{
+        if(!open&&!chatOpen)return;
+        const keydown=e=>{if(e.key==='Escape'){setOpen(false);setChatOpen(false);toggle.current?.focus();}};
+        const outside=e=>{if(root.current&&!root.current.contains(e.target)){setOpen(false);setChatOpen(false);}};
+        document.addEventListener('keydown',keydown);
+        document.addEventListener('pointerdown',outside);
+        return()=>{document.removeEventListener('keydown',keydown);document.removeEventListener('pointerdown',outside);};
+      },[open,chatOpen]);
+      const link=(key,label,iconName)=>targets[key]&&h('a',{
+        key,href:targets[key],className:'dp-quick-contact-action dp-quick-contact-'+key,
+        'aria-label':api.t(label),title:api.t(label),
+        onClick:()=>{trackContact(api.data,key);setOpen(false);}
+      },icon(iconName));
+      const suggestions=[
+        ['Website','Hi! I need help with a website.'],
+        ['Online store','Hi! I need help with an online store.'],
+        ['AI','Hi! I would like to discuss AI solutions.']
+      ];
+      const text=message.trim();
+      const logo=api.data.header?.logoImage;
+      return h('div',{ref:root,className:cls('dp-quick-contact',hasLeftChat&&'with-chat')},
+        chatOpen&&h('section',{id:'dp-whatsapp-panel',className:'dp-wa-panel',role:'dialog','aria-labelledby':'dp-wa-title'},
+          h('div',{className:'dp-wa-header'},
+            logo?h('img',{src:mediaUrl(logo),alt:api.data.settings?.siteName||'DigitalPulse'}):h('strong',null,api.data.settings?.siteName||'DigitalPulse'),
+            h('button',{type:'button',className:'dp-wa-close','aria-label':api.t('Close'),onClick:()=>{setChatOpen(false);toggle.current?.focus();}},icon('bi bi-x-lg'))
+          ),
+          h('div',{className:'dp-wa-body'},
+            h('h2',{id:'dp-wa-title'},'WhatsApp'),
+            h('p',null,api.t('Your message opens in WhatsApp. You can review it before sending.')),
+            h('div',{className:'dp-wa-suggestions'},...suggestions.map(([label,value])=>h('button',{key:label,type:'button',onClick:()=>setMessage(api.t(value))},api.t(label)))),
+            h('label',{htmlFor:'dp-wa-message'},api.t('Message')),
+            h('textarea',{id:'dp-wa-message',rows:3,value:message,autoFocus:true,onChange:e=>setMessage(e.target.value)}),
+            h('a',{className:'dp-wa-send',href:text?targets.whatsapp+'?text='+encodeURIComponent(text):undefined,target:'_blank',rel:'noopener noreferrer','aria-disabled':!text,tabIndex:text?undefined:-1,onClick:e=>{if(!text){e.preventDefault();return;}trackContact(api.data,'whatsapp');}},icon('bi bi-whatsapp'),api.t('Continue to WhatsApp'))
+          )
+        ),
+        open&&h('nav',{id:'dp-quick-contact-menu',className:'dp-quick-contact-menu','aria-label':api.t('Contact us')},
+          h('button',{type:'button',className:'dp-quick-contact-action','aria-label':api.t('Open contact form'),title:api.t('Open contact form'),onClick:()=>{setOpen(false);api.setModal({type:'form'});}},icon('bi bi-envelope-paper')),
+          link('email','Email','bi bi-envelope'),
+          link('phone','Phone','bi bi-telephone'),
+          targets.whatsapp&&h('button',{type:'button',className:'dp-quick-contact-action dp-quick-contact-whatsapp','aria-label':api.t('WhatsApp'),title:api.t('WhatsApp'),onClick:()=>{setOpen(false);setChatOpen(true);}},icon('bi bi-whatsapp'))
+        ),
+        h('button',{ref:toggle,type:'button',className:'dp-quick-contact-toggle','aria-label':api.t(open||chatOpen?'Close':'Contact us'),'aria-expanded':open||chatOpen,'aria-controls':open?'dp-quick-contact-menu':chatOpen?'dp-whatsapp-panel':undefined,onClick:()=>{if(chatOpen){setChatOpen(false);return;}setOpen(value=>!value);}},icon(open||chatOpen?'bi bi-x-lg':'bi bi-chat-dots-fill'))
+      );
+    }
+
     function Contact({api,home}){
       const d=api.data.contact||{}, E=api.Editable;
       const info=[['phone','Phone','bi bi-telephone'],['email','Email','bi bi-envelope'],['hours','Hours','bi bi-clock']];
@@ -1489,10 +1562,16 @@
         h('span',{'aria-hidden':'true'},icon(loc.icon||'bi bi-geo-alt-fill')),
         h('div',null,h(E,{path:`contact.locations.${i}.region`,tag:'strong'}),h(E,{path:`contact.locations.${i}.city`,tag:'b'}),h(E,{path:`contact.locations.${i}.text`,tag:'small'}))
       ))):null;
-      const details=h('div',{className:'contact-detail-list'},...info.map(([k,label,ico])=>h('div',{key:k,className:'contact-detail-row'},h('span',{className:'contact-detail-icon','aria-hidden':'true'},icon(ico)),h('p',null,h('strong',null,api.t(label)+': '),h(E,{path:`contact.details.${k}`})))));
+      const targets=contactTargets(d);
+      const details=h('div',{className:'contact-detail-list'},...info.map(([k,label,ico])=>{
+        const href=targets[k]||'';
+        const value=h(E,{path:`contact.details.${k}`});
+        return h('div',{key:k,className:'contact-detail-row'},h('span',{className:'contact-detail-icon','aria-hidden':'true'},icon(ico)),h('p',null,h('strong',null,api.t(label)+': '),href&&!api.admin?h('a',{href,onClick:()=>trackContact(api.data,k)},value):value));
+      }));
       const socialRow=socials.length?h('div',{className:'contact-socials','aria-label':api.t('Social media')},...socials.map((social,i)=>{const label=api.t(social.label||'Social media'),external=social.url&&social.url!=='#';return h('a',{key:i,href:social.url,className:'contact-social-link',target:external?'_blank':undefined,rel:external?'noopener noreferrer':undefined,'aria-label':label,title:label},icon(social.icon||'bi bi-link-45deg'));})):null;
       const actions=h('div',{className:'contact-actions'},
         h('button',{className:'btn-cms contact-form-btn',onClick:()=>api.setModal({type:'form'})},api.localizedValue('contact.formButtonText')||api.t('Open contact form')),
+        targets.whatsapp&&h('a',{className:'btn-ghost',href:targets.whatsapp,target:'_blank',rel:'noopener noreferrer',onClick:()=>trackContact(api.data,'whatsapp')},'WhatsApp'),
         h('button',{className:'btn-ghost business-card-btn',onClick:()=>api.setModal({type:'business-card'})},icon('bi bi-person-vcard'),api.t('Business Card'))
       );
       const box=h('div',{className:'contact-box'},locationCards,details,actions,socialRow);
@@ -1719,13 +1798,21 @@
 
     function FormModal({api,modal,onClose}){
       const initialMessage=modal?.message || (modal?.formType==='quote'?api.quoteMessage():'');
-      const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage});
-      const [msg,setMsg]=useState(''); const [captcha,setCaptcha]=useState(''); const [captchaReset,setCaptchaReset]=useState(0); const hc=api.data.settings.hcaptcha||{};
+      const [form,setForm]=useState({name:'',email:modal?.email||'',phone:'',message:initialMessage,service:modal?.service||''});
+      const [msg,setMsg]=useState(''); const [busy,setBusy]=useState(false); const [captcha,setCaptcha]=useState(''); const [captchaReset,setCaptchaReset]=useState(0); const hc=api.data.settings.hcaptcha||{};
+      const services=(api.data.services?.items||[]).map((item,i)=>api.localizedValue(`services.items.${i}.title`)||item.title).filter(Boolean);
       async function submit(e){
-        e.preventDefault(); setMsg('Sending...');
-        const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:captcha,type:modal?.formType||'contact'})});
-        const j=await cmsResponseJson(r); setMsg(j.error||j.message||'Sent');
-        if(j.ok){ setForm({name:'',email:'',phone:'',message:''}); setCaptcha(''); setCaptchaReset(v=>v+1); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart(); }
+        e.preventDefault(); if(busy)return; setBusy(true); setMsg('Sending...');
+        try {
+          const r=await fetch('?api=form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,hcaptcha:captcha,type:modal?.formType||'contact'})});
+          const j=await cmsResponseJson(r);
+          if(!r.ok||!j.ok)throw new Error(j.error||'Your request could not be sent. Please try again.');
+          setMsg(j.message||'Sent'); trackContact(api.data,'form');
+          setForm({name:'',email:'',phone:'',message:'',service:''}); setCaptcha(''); setCaptchaReset(v=>v+1); if(modal?.formType==='quote') api.clearQuote(); if(modal?.formType==='order') api.clearCart();
+        } catch(error) {
+          setMsg(error.message||'Your request could not be sent. Please try again.');
+          setCaptcha(''); setCaptchaReset(v=>v+1);
+        } finally { setBusy(false); }
       }
       const sendLabel=modal?.formType==='order'?(api.data.products?.checkoutButtonText||'Send order'):(modal?.formType==='quote'?'Send quote request':'Send');
       return h('div',{className:'cms-modal-backdrop',onClick:onClose},
@@ -1735,10 +1822,11 @@
             h('button',{type:'button',className:'icon-btn',onClick:onClose},icon('bi bi-x-lg'))
           ),
           ['name','email','phone'].map(k=>h('input',{key:k,className:'form-control mb-3',placeholder:k.charAt(0).toUpperCase()+k.slice(1),type:k==='email'?'email':'text',value:form[k],onChange:e=>setForm({...form,[k]:e.target.value}),required:k!=='phone'})),
+          !modal?.formType&&h('label',{className:'form-label w-100 mb-3'},api.t('Service'),h('select',{className:'form-select',value:form.service,onChange:e=>setForm({...form,service:e.target.value})},h('option',{value:''},'—'),form.service&&!services.includes(form.service)&&h('option',{value:form.service},form.service),services.map((service,i)=>h('option',{key:i,value:service},service)))),
           h('textarea',{className:'form-control mb-3',rows:7,placeholder:'Message',value:form.message,onChange:e=>setForm({...form,message:e.target.value}),required:true}),
           h(HCaptchaWidget,{api,onToken:setCaptcha,resetKey:captchaReset,className:'hcaptcha-wrap mb-3'}),
-          h('button',{className:'btn-cms w-100',disabled:hc.enabled&&!captcha},sendLabel),
-          msg&&h('p',{className:'mt-3 mb-0'},msg)
+          h('button',{className:'btn-cms w-100',disabled:busy||(hc.enabled&&!captcha)},sendLabel),
+          msg&&h('p',{className:'mt-3 mb-0',role:'status'},msg)
         )
       );
     }

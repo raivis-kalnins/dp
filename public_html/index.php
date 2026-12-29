@@ -45,7 +45,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.116');
+define('CMS_VERSION', '0.11.122');
 define('DATA_FILE', __DIR__ . '/data.json');
 require_once __DIR__ . '/lpcms-storage.php';
 require_once __DIR__ . '/lpcms-graphql.php';
@@ -879,6 +879,7 @@ function cms_default_data(): array {
     ],
     'contact' => [
       'enabled' => true,
+      'quickContact' => ['enabled' => true],
       'preheader' => 'Contact',
       'title' => 'Contact us',
       'subtitle' => 'Map, details, modal form, and social share/follow.',
@@ -4268,16 +4269,20 @@ if (isset($_GET['api'])) {
   if ($api === 'form' && $method === 'POST') {
     $payload = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
     if (!cms_verify_hcaptcha($data, (string)($payload['hcaptcha'] ?? ''))) cms_json(['ok' => false, 'error' => 'Captcha verification failed.'], 422);
+    $service = strip_tags((string)($payload['service'] ?? ''));
+    preg_match('/^.{0,200}/us', $service, $serviceMatch);
     $entry = [
       'time' => date('c'),
       'type' => substr((string)($payload['type'] ?? 'contact'), 0, 40),
       'name' => substr(strip_tags((string)($payload['name'] ?? '')), 0, 120),
       'email' => substr(strip_tags((string)($payload['email'] ?? '')), 0, 160),
       'phone' => substr(strip_tags((string)($payload['phone'] ?? '')), 0, 80),
+      'service' => $serviceMatch[0] ?? '',
       'message' => substr(strip_tags((string)($payload['message'] ?? '')), 0, 3000),
     ];
     if (!filter_var($entry['email'], FILTER_VALIDATE_EMAIL)) cms_json(['ok' => false, 'error' => 'Valid email required.'], 422);
-    if (!empty($data['settings']['forms']['storeSubmissions'])) {
+    $saved = !empty($data['settings']['forms']['storeSubmissions']);
+    if ($saved) {
       $data['settings']['forms']['submissions'][] = $entry;
       if(!cms_save_data($data)) cms_json(['ok'=>false,'error'=>'Could not save the submission. Please try again.'],409);
     }
@@ -4287,9 +4292,10 @@ if (isset($_GET['api'])) {
     foreach (preg_split('/[;,]+/', $toRaw) ?: [] as $recipient) {
       $recipient = trim((string)$recipient);
       if ($recipient !== '' && filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
-        if (cms_send_mail($recipient, 'New website form submission', "Type: {$entry['type']}\nName: {$entry['name']}\nEmail: {$entry['email']}\nPhone: {$entry['phone']}\n\n{$entry['message']}", $data)) $sentCount++;
+        if (cms_send_mail($recipient, 'New website form submission', "Type: {$entry['type']}\nName: {$entry['name']}\nEmail: {$entry['email']}\nPhone: {$entry['phone']}\nService: {$entry['service']}\n\n{$entry['message']}", $data)) $sentCount++;
       }
     }
+    if ($sentCount === 0 && !$saved) cms_json(['ok' => false, 'error' => 'Your request could not be sent. Please try again.'], 502);
     $isOrder = str_contains(strtolower($entry['type']), 'order');
     $webhook = $isOrder ? cms_post_commerce_webhook($data, ['event' => 'order.submitted', 'submission' => $entry]) : ['skipped' => true];
     if ($isOrder && !empty($data['settings']['abandonedCart']['enabled'])) cms_abandoned_cart_complete($data, $entry['email']);
@@ -4588,7 +4594,7 @@ html.dp-booting #dp-boot-cover{display:flex;position:fixed;inset:0;z-index:21474
   <?php if (!empty($libs['aos'])): ?><script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js" defer></script><?php endif; ?>
 
   <?php if (!empty($libs['glightbox'])): ?><script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js" defer></script><?php endif; ?>
-  <?php if (!empty($data['settings']['hcaptcha']['enabled'])): ?><script src="https://js.hcaptcha.com/1/api.js" async defer></script><?php endif; ?>
+  <?php if (!empty($data['settings']['hcaptcha']['enabled'])): ?><script src="https://js.hcaptcha.com/1/api.js?hl=<?= rawurlencode($currentLang) ?>" async defer></script><?php endif; ?>
   <?php if (!empty($libs['sassBuilder'])): ?><script src="https://cdn.jsdelivr.net/npm/sass.js@0.11.1/dist/sass.sync.js" defer></script><?php endif; ?>
   <?php if (cms_is_admin()): ?><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" defer></script><?php endif; ?>
   <?php foreach (($activeThemeAssets['js'] ?? []) as $themeJs): ?><script src="<?= cms_e($themeJs) ?>" data-lpcms-theme-asset="js" defer></script><?php endforeach; ?>

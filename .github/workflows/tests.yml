@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Frontend smoke tests
+        working-directory: public_html
+        run: |
+          node tests/navigation-smoke.cjs
+          node tests/home-overview-smoke.cjs
+          node tests/quick-contact-smoke.cjs
+          node tests/google-reviews-smoke.cjs
+          node tests/storage-ui-smoke.cjs
+      - name: Build PHP test image
+        run: docker build -t lpcms-test ./docker
+      - name: PHP tests
+        run: |
+          docker run --rm -v "$PWD/public_html:/workspace" -w /workspace lpcms-test sh -eu -c '
+            php -l index.php
+            php -l seo-public.php
+            php tests/admin-storage.php
+            php tests/graphql.php
+            php tests/storage.php
+            php tests/proxy-https.php
+            php tests/customer-reviews-smoke.php
+            fixture=$(mktemp -d)
+            mkdir "$fixture/web"
+            LPCMS_PERSISTENCE_FIXTURE="$fixture" php tests/storage-persistence.php write
+            LPCMS_PERSISTENCE_FIXTURE="$fixture" php tests/storage-persistence.php read
+          '

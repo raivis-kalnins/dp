@@ -19,7 +19,8 @@ const {HomeOverview, PreviewHero} = context.window.DigitalPulseHome({
   icon: value => h('icon', {value}), HeroParticles: () => null
 });
 const localizedValue = path => path.split('.').reduce((value, key) => value?.[key], data);
-const api = {data, Editable, localizedValue, t: value => value, href: value => value, setModal: () => {}};
+let openedModal = null;
+const api = {data, Editable, localizedValue, t: value => value, href: value => value, setModal: value => { openedModal = value; }};
 const find = (node, predicate) => {
   if (!node || typeof node !== 'object') return [];
   return [...(predicate(node) ? [node] : []), ...(node.children || []).flatMap(child => find(child, predicate))];
@@ -38,12 +39,21 @@ assert.equal(byClass(tree, 'dp-home-demo-tabs')[0].children[1].props['aria-press
 assert.equal(find(byClass(tree, 'dp-home-demo')[0], node => node.type === 'img')[0].props.src, data.homeOverview.shop.demos[1].image);
 assert.equal(find(tree, node => node.type === 'details').length, 10);
 assert.ok(find(tree, node => node.type === 'editable' && node.props.path === 'homeOverview.ai.items.0.features.0.text').length);
+const shopButton = find(byClass(tree, 'dp-home-offer')[0], node => node.type === 'button' && node.props.className === 'btn-cms')[0];
+shopButton.props.onClick();
+assert.equal(openedModal.service, data.services.items.find(item => /WooCommerce/i.test(item.title)).title);
+const aiButton = find(byClass(tree, 'dp-home-ai-note')[0], node => node.type === 'button')[0];
+aiButton.props.onClick();
+assert.equal(openedModal.service, data.services.items.find(item => /\bAI\b/i.test(item.title)).title);
+assert.ok(find(tree, node => node.type === 'a' && node.props.href === '/services/ai-integration-automation/').length);
+assert.ok(find(tree, node => node.type === 'a' && node.props.href === '/services/agency-white-label-partnerships/').length);
 data.services.enabled = false;
 assert.equal(byClass(HomeOverview({api}), 'dp-home-offer').length, 0);
 
 state = 5;
 api.lang = 'en';
 tree = PreviewHero({api});
+assert.ok(find(tree, node => node.type === 'editable' && node.props.path === 'stats.items.0.number').length);
 const heroTabs = byClass(tree, 'dp-preview-tabs')[0].children;
 assert.equal(heroTabs[5].props['aria-label'], data.hero.lpcmsSlide.title);
 assert.equal(heroTabs[6].props['aria-label'], data.services.items[5].title);
