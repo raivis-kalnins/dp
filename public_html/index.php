@@ -45,7 +45,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.127');
+define('CMS_VERSION', '0.11.128');
 define('DATA_FILE', __DIR__ . '/data.json');
 require_once __DIR__ . '/lpcms-storage.php';
 require_once __DIR__ . '/lpcms-graphql.php';
@@ -472,6 +472,94 @@ function cms_default_data(): array {
         'enabled' => true,
         'text' => 'Powered by experience. Enhanced by AI.',
         'i18n' => ['lv' => ['text' => 'Pieredze, ko papildina mākslīgais intelekts.']],
+      ],
+      'agencySlide' => [
+        'enabled' => true,
+        'title' => 'B2B & white-label development partnerships',
+        'text' => 'Extend your agency with a senior UK-based technical partner. PHP, WordPress, WooCommerce and AI integrations — flexible delivery, confidential collaboration and your brand when needed.',
+        'label' => 'B2B partnerships',
+        'buttonText' => 'Explore agency partnerships',
+        'image' => '/assets/img/preview-hero-agency.webp',
+        'i18n' => [
+          'lv' => [
+            'title' => 'B2B un white-label izstrādes sadarbība',
+            'text' => 'Papildiniet savu aģentūru ar pieredzējušu tehnisko partneri Lielbritānijā. PHP, WordPress, WooCommerce un AI integrācijas — elastīga izstrāde, konfidenciāla sadarbība un darbs ar jūsu zīmolu pēc vajadzības.',
+            'label' => 'B2B sadarbība',
+            'buttonText' => 'Uzzināt par aģentūru sadarbību',
+          ],
+          'ru' => [
+            'title' => 'B2B и white-label партнёрство',
+            'text' => 'Расширьте возможности агентства с опытным техническим партнёром из Великобритании. PHP, WordPress, WooCommerce и AI-интеграции — гибкая разработка, конфиденциальность и работа под вашим брендом.',
+            'label' => 'B2B-партнёрство',
+            'buttonText' => 'Подробнее о партнёрстве',
+          ],
+          'fr' => [
+            'title' => 'Partenariats B2B et développement en marque blanche',
+            'text' => 'Renforcez votre agence avec un partenaire technique expérimenté au Royaume-Uni. PHP, WordPress, WooCommerce et intégrations IA : flexibilité, confidentialité et travail sous votre marque.',
+            'label' => 'Partenariats B2B',
+            'buttonText' => 'Découvrir les partenariats',
+          ],
+          'es' => [
+            'title' => 'Colaboración B2B y desarrollo de marca blanca',
+            'text' => 'Amplía la capacidad de tu agencia con un socio técnico sénior en el Reino Unido. PHP, WordPress, WooCommerce e integraciones de IA: flexibilidad, confidencialidad y trabajo bajo tu marca.',
+            'label' => 'Colaboración B2B',
+            'buttonText' => 'Explorar colaboraciones',
+          ],
+          'de' => [
+            'title' => 'B2B- und White-Label-Entwicklungspartnerschaften',
+            'text' => 'Erweitern Sie Ihre Agentur mit einem erfahrenen Technikpartner in Großbritannien. PHP, WordPress, WooCommerce und KI-Integrationen: flexible Umsetzung, Vertraulichkeit und Arbeit unter Ihrer Marke.',
+            'label' => 'B2B-Partnerschaften',
+            'buttonText' => 'Agenturpartnerschaften entdecken',
+          ],
+          'pl' => [
+            'title' => 'Partnerstwa B2B i white-label',
+            'text' => 'Rozszerz możliwości agencji dzięki doświadczonemu partnerowi technicznemu w Wielkiej Brytanii. PHP, WordPress, WooCommerce i integracje AI — elastyczna realizacja, poufność i praca pod Twoją marką.',
+            'label' => 'Partnerstwa B2B',
+            'buttonText' => 'Poznaj możliwości współpracy',
+          ],
+          'lt' => [
+            'title' => 'B2B ir white-label partnerystė',
+            'text' => 'Išplėskite agentūros galimybes su patyrusiu techniniu partneriu Jungtinėje Karalystėje. PHP, WordPress, WooCommerce ir DI integracijos — lankstumas, konfidencialumas ir darbas jūsų vardu.',
+            'label' => 'B2B partnerystė',
+            'buttonText' => 'Sužinoti apie partnerystę',
+          ],
+          'et' => [
+            'title' => 'B2B ja white-label arenduspartnerlus',
+            'text' => 'Laiendage oma agentuuri võimekust kogenud Ühendkuningriigi tehnilise partneriga. PHP, WordPress, WooCommerce ja AI-integratsioonid — paindlikkus, konfidentsiaalsus ja töö teie kaubamärgi all.',
+            'label' => 'B2B-partnerlus',
+            'buttonText' => 'Tutvu partnerlusvõimalustega',
+          ],
+          'da' => [
+            'title' => 'B2B- og white-label-partnerskaber',
+            'text' => 'Udvid dit bureau med en erfaren teknisk partner i Storbritannien. PHP, WordPress, WooCommerce og AI-integrationer — fleksibel levering, fortrolighed og arbejde under dit brand.',
+            'label' => 'B2B-partnerskaber',
+            'buttonText' => 'Se bureaupartnerskaber',
+          ],
+          'no' => [
+            'title' => 'B2B- og white-label-partnerskap',
+            'text' => 'Utvid byråets kapasitet med en erfaren teknisk partner i Storbritannia. PHP, WordPress, WooCommerce og AI-integrasjoner — fleksibel levering, fortrolighet og arbeid under din merkevare.',
+            'label' => 'B2B-partnerskap',
+            'buttonText' => 'Se byråpartnerskap',
+          ],
+          'sv' => [
+            'title' => 'B2B- och white-label-partnerskap',
+            'text' => 'Utöka byråns kapacitet med en erfaren teknisk partner i Storbritannien. PHP, WordPress, WooCommerce och AI-integrationer — flexibel leverans, sekretess och arbete under ditt varumärke.',
+            'label' => 'B2B-partnerskap',
+            'buttonText' => 'Utforska byråpartnerskap',
+          ],
+          'fi' => [
+            'title' => 'B2B- ja white label -kumppanuudet',
+            'text' => 'Laajenna toimistosi osaamista kokeneen brittiläisen teknisen kumppanin avulla. PHP, WordPress, WooCommerce ja AI-integraatiot — joustava toteutus, luottamuksellisuus ja työskentely brändisi alla.',
+            'label' => 'B2B-kumppanuudet',
+            'buttonText' => 'Tutustu kumppanuuksiin',
+          ],
+          'is' => [
+            'title' => 'B2B og white-label samstarf',
+            'text' => 'Auktu getu stofunnar með reyndum tæknilegum samstarfsaðila í Bretlandi. PHP, WordPress, WooCommerce og gervigreindarsamþættingar — sveigjanleg afhending, trúnaður og vinna undir þínu vörumerki.',
+            'label' => 'B2B samstarf',
+            'buttonText' => 'Skoða samstarfsmöguleika',
+          ],
+        ],
       ],
       'lpcmsSlide' => [
         'enabled' => true,
