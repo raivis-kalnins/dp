@@ -5,6 +5,9 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
       const [hovered,setHovered]=useState(false);
       const [focused,setFocused]=useState(false);
       const [visible,setVisible]=useState(!document.hidden);
+      const [touching,setTouching]=useState(false);
+      const touchStart=React.useRef(null);
+      const tabsRef=React.useRef(null);
       const pauseLabels={
         en:['Pause','Play'],lv:['Pauzēt','Atsākt'],ru:['Пауза','Продолжить'],fr:['Pause','Reprendre'],es:['Pausar','Reanudar'],
         de:['Pause','Fortsetzen'],pl:['Wstrzymaj','Wznów'],lt:['Pristabdyti','Tęsti'],et:['Paus','Jätka'],
@@ -12,6 +15,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
       };
       const slides=[
         {path:'services.items.1',image:'preview-hero-commerce.webp',anchor:'#services',label:'E-commerce'},
+        ...(api.data.services?.enabled!==false&&api.data.header?.agencyLinkEnabled!==false&&api.data.hero?.agencySlide?.enabled!==false&&api.data.hero?.agencySlide?.title?[{path:'hero.agencySlide',image:api.data.hero.agencySlide.image,serviceSlug:'agency-white-label-partnerships',labelPath:'hero.agencySlide.label'}]:[]),
         {path:'services.items.0',image:'preview-hero-websites.webp',anchor:'#services',label:'WordPress'},
         {path:'services.items.2',image:'preview-hero-systems.webp',anchor:'#services',label:'Web applications'},
         {path:'industries',image:'preview-hero-industries.webp',anchor:'#industries',labelPath:'industries.preheader'},
@@ -32,14 +36,37 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         return()=>media.removeEventListener('change',change);
       },[]);
       useEffect(()=>{
-        if(paused||hovered||focused||!visible)return;
+        if(paused||hovered||focused||touching||!visible)return;
         const timer=window.setInterval(()=>setActive(i=>(i+1)%slides.length),9000);
         return()=>window.clearInterval(timer);
-      },[paused,hovered,focused,visible,slides.length]);
+      },[paused,hovered,focused,touching,visible,slides.length]);
       useEffect(()=>{if(active>=slides.length)setActive(0);},[active,slides.length]);
+      useEffect(()=>{
+        const tabs=tabsRef.current;
+        const tab=tabs?.querySelector('[aria-pressed="true"]');
+        if(!tabs||!tab||tabs.scrollWidth<=tabs.clientWidth)return;
+        const frame=tabs.getBoundingClientRect(), item=tab.getBoundingClientRect();
+        const delta=item.left<frame.left?item.left-frame.left:item.right>frame.right?item.right-frame.right:0;
+        if(delta)tabs.scrollLeft+=delta;
+      },[active,slides.length]);
+      const resetTouch=()=>{touchStart.current=null;setTouching(false);};
+      const beginTouch=e=>{
+        if(e.touches.length!==1||e.target?.closest?.('a,button,input,textarea,select,[contenteditable="true"]')){resetTouch();return;}
+        const t=e.touches[0];touchStart.current={id:t.identifier,x:t.clientX,y:t.clientY};setTouching(true);
+      };
+      const moveTouch=e=>{if(e.touches.length!==1)resetTouch();};
+      const endTouch=e=>{
+        const start=touchStart.current, end=start&&Array.from(e.changedTouches||[]).find(t=>t.identifier===start.id);
+        resetTouch();
+        if(!start||!end||e.touches?.length)return;
+        const dx=end.clientX-start.x,dy=end.clientY-start.y;
+        if(Math.abs(dx)<45||Math.abs(dx)<=Math.abs(dy)*1.3)return;
+        setActive(i=>(i+(dx<0?1:-1)+slides.length)%slides.length);
+      };
       const slide=slides[active]||slides[0], controls=pauseLabels[api.lang]||pauseLabels.en;
       const title=api.localizedValue(slide.path+'.title')||'';
-      const text=api.localizedValue(slide.path+(slide.path.startsWith('services.')||slide.path==='hero.lpcmsSlide'?'.text':'.subtitle'))||'';
+      const editableSlide=slide.path==='hero.lpcmsSlide'||slide.path==='hero.agencySlide';
+      const text=api.localizedValue(slide.path+(slide.path.startsWith('services.')||editableSlide?'.text':'.subtitle'))||'';
       const experienceIndex=(api.data.stats?.items||[]).findIndex(item=>/web experience/i.test(item.label||''));
       const tabLabel=item=>{
         const label=item.labelPath?api.localizedValue(item.labelPath):api.t(item.label);
@@ -50,25 +77,25 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         onFocus:()=>setFocused(true),onBlur:e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}},
         h(HeroParticles),
         h(Container,{api},
-          h('div',{className:'dp-preview-stage'},
+          h('div',{className:'dp-preview-stage',onTouchStart:beginTouch,onTouchMove:moveTouch,onTouchEnd:endTouch,onTouchCancel:resetTouch},
             h('div',{className:'dp-preview-copy'},
               h('div',{className:'dp-preview-market'},'UK & EU'),
               h(api.Editable,{path:'hero.slides.0.title',tag:'h1'}),
               api.data.hero?.marketing?.enabled!==false&&api.localizedValue('hero.marketing.text')&&h(api.Editable,{path:'hero.marketing.text',tag:'p',className:'dp-preview-marketing'}),
               api.data.stats?.enabled!==false&&experienceIndex>=0&&h('p',{className:'dp-preview-experience'},h(api.Editable,{path:`stats.items.${experienceIndex}.number`,tag:'strong'}),' ',h(api.Editable,{path:`stats.items.${experienceIndex}.label`,tag:'span'})),
               h('div',{key:slide.path,className:'dp-preview-slide-copy'},
-                slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.title',tag:'h2'}):h('h2',null,title),
-                slide.path==='hero.lpcmsSlide'?h(api.Editable,{path:slide.path+'.text',tag:'p'}):h('p',null,text)
+                editableSlide?h(api.Editable,{path:slide.path+'.title',tag:'h2'}):h('h2',null,title),
+                editableSlide?h(api.Editable,{path:slide.path+'.text',tag:'p'}):h('p',null,text)
               ),
               h('div',{className:'dp-preview-actions'},
-                h('a',{className:'btn-cms',href:api.href('#contact')},api.localizedValue('hero.slides.0.buttonText'),' ↗'),
-                slide.anchor&&h('a',{className:'dp-home-more',href:api.href(slide.anchor)},title,' →')
+                slide.serviceSlug?h('a',{className:'btn-cms',href:api.serviceHref(slide.serviceSlug),hrefLang:api.lang==='lv'?'lv':'en'},api.localizedValue(slide.path+'.buttonText'),' ↗'):h('a',{className:'btn-cms',href:api.href('#contact')},api.localizedValue('hero.slides.0.buttonText'),' ↗'),
+                slide.serviceSlug?h('a',{className:'dp-home-more',href:api.href('#contact')},api.localizedValue('hero.slides.0.buttonText'),' →'):slide.anchor&&h('a',{className:'dp-home-more',href:api.href(slide.anchor)},title,' →')
               )
             ),
-            h('div',{className:'dp-preview-artwork'},slide.image&&h('img',{key:slide.path,className:'dp-preview-art',src:mediaUrl(slide.image.startsWith('/')||slide.image.startsWith('http')?slide.image:'/assets/img/'+slide.image),alt:'',fetchPriority:active===0?'high':'auto',decoding:'async'}))
+            h('div',{className:'dp-preview-artwork'},slide.image&&h('img',{key:slide.path,className:'dp-preview-art',draggable:false,src:mediaUrl(slide.image.startsWith('/')||slide.image.startsWith('http')?slide.image:'/assets/img/'+slide.image),alt:'',fetchPriority:active===0?'high':'auto',decoding:'async'}))
           ),
           h('div',{className:'dp-preview-controls'},
-            h('div',{className:'dp-preview-tabs'},slides.map((item,i)=>h('button',{key:item.path,type:'button','aria-label':api.localizedValue(item.path+'.title'),'aria-pressed':active===i,onClick:()=>setActive(i)},h('span',{className:'dp-preview-number'},String(i+1).padStart(2,'0')),h('span',{className:'dp-preview-tab-label'},tabLabel(item))))),
+            h('div',{className:'dp-preview-tabs',ref:tabsRef},slides.map((item,i)=>h('button',{key:item.path,type:'button','aria-label':api.localizedValue(item.path+'.title'),'aria-pressed':active===i,onClick:()=>setActive(i)},h('span',{className:'dp-preview-number'},String(i+1).padStart(2,'0')),h('span',{className:'dp-preview-tab-label'},tabLabel(item))))),
             h('button',{type:'button',className:'dp-preview-pause','aria-label':paused?controls[1]:controls[0],title:paused?controls[1]:controls[0],onClick:()=>setPaused(v=>!v)},
               h('svg',{viewBox:'0 0 24 24',width:18,height:18,fill:'currentColor','aria-hidden':'true'},paused?h('path',{d:'M8 5v14l11-7z'}):h('path',{d:'M6 5h4v14H6zm8 0h4v14h-4z'})))
           )

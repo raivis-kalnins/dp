@@ -242,6 +242,8 @@
 }
 #home.dp-preview-hero::before { display: none; }
 .dp-preview-stage {
+  /* Allow page scrolling and pinch zoom while handling horizontal touch swipes. */
+  touch-action: pan-y pinch-zoom;
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
@@ -305,6 +307,7 @@
 }
 .dp-preview-art {
   width: 100%;
+  -webkit-user-drag: none;
   max-height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply;
