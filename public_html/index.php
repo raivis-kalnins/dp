@@ -45,7 +45,7 @@ session_set_cookie_params([
 ]);
 session_start();
 
-define('CMS_VERSION', '0.11.128');
+define('CMS_VERSION', '0.11.142');
 define('DATA_FILE', __DIR__ . '/data.json');
 require_once __DIR__ . '/lpcms-storage.php';
 require_once __DIR__ . '/lpcms-graphql.php';

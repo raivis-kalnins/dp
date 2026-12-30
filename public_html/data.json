@@ -7110,7 +7110,7 @@
                 "region": "UK",
                 "city": "Northampton, England",
                 "text": "",
-                "icon": "bi bi-geo-alt-fill",
+                "icon": "bi bi-geo-alt",
                 "lat": 52.2405,
                 "lng": -0.9027
             },
@@ -7118,7 +7118,7 @@
                 "region": "EU",
                 "city": "Riga, Latvia",
                 "text": "",
-                "icon": "bi bi-geo-alt-fill",
+                "icon": "bi bi-geo-alt",
                 "lat": 56.9496,
                 "lng": 24.1052
             }
@@ -7129,6 +7129,16 @@
                 "label": "Facebook",
                 "url": "https://www.facebook.com/profile.php?id=61598331773216",
                 "icon": "bi bi-facebook"
+            },
+            {
+                "label": "Instagram",
+                "url": "https://www.instagram.com/k.raivis/",
+                "icon": "bi bi-instagram"
+            },
+            {
+                "label": "TikTok",
+                "url": "https://www.tiktok.com/@raivis.kalnins",
+                "icon": "bi bi-tiktok"
             },
             {
                 "label": "X",
@@ -7235,6 +7245,16 @@
                 "label": "Facebook",
                 "url": "https://www.facebook.com/profile.php?id=61598331773216",
                 "icon": "bi bi-facebook"
+            },
+            {
+                "label": "Instagram",
+                "url": "https://www.instagram.com/k.raivis/",
+                "icon": "bi bi-instagram"
+            },
+            {
+                "label": "TikTok",
+                "url": "https://www.tiktok.com/@raivis.kalnins",
+                "icon": "bi bi-tiktok"
             },
             {
                 "label": "LinkedIn",

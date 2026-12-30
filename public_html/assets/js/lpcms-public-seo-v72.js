@@ -594,7 +594,7 @@
       )));
     }
 
-    const {PreviewHero,HomeOverview}=window.DigitalPulseHome({h,useState,useEffect,Container,mediaUrl,icon,HeroParticles});
+    const {PreviewHero,HomeOverview,SocialLinks}=window.DigitalPulseHome({h,useState,useEffect,Container,mediaUrl,icon,HeroParticles,translate});
 
     function RoutePage({api,route}){ const item=route.item||{}; const group=route.group||'pages'; const path=`${group}.items.${route.index}`; const E=api.Editable; const isProduct=group==='products'; const price=api.productPriceValue(item); const mode=price<=0?'quote':String(item.purchaseMode||api.data.products?.defaultPurchaseMode||'quote'); const showBuy=isProduct&&mode==='checkout'&&api.data.products?.showBuyButton&&item.buyButton!==false&&price>0; const showQuote=isProduct&&mode==='quote'&&api.data.products?.showQuoteButton&&item.quoteButton!==false; return h('section',{className:'section cms-soft'}, h(Container,{api}, h('article',{className:'cms-card mx-auto',style:{maxWidth:980}}, h('div',{className:'eyebrow text-primary fw-bold mb-2'}, isProduct?'Product':group==='blog'?'Blog':'Page'), h(EditableImage,{api,path:path+'.image',alt:item.title||'',className:'admin-image-field mb-4',hideWhenEmpty:true,eager:true}), h(E,{path:path+'.title',tag:'h1',className:'display-5 fw-bold'}), item.date&&h('p',{className:'muted'},item.date), isProduct&&h(ProductPrice,{api,item,path}), h(E,{path:path+'.body',tag:'div',html:true,className:'fs-5'}), isProduct&&Array.isArray(item.features)&&item.features.length>0&&h('ul',{className:'mt-3'},item.features.map((f,i)=>h('li',{key:i}, h(E,{path:path+'.features.'+i})))), isProduct&&h('div',{className:'product-actions'}, showBuy&&(item.checkoutUrl?h('a',{className:'btn-cms',href:item.checkoutUrl,target:'_blank',rel:'noopener noreferrer'},item.checkoutButtonText||api.data.products?.buyButtonText||'Checkout now'):h('button',{className:'btn-cms',onClick:()=>api.addToCart(item)},item.checkoutButtonText||api.data.products?.buyButtonText||'Checkout now')), showQuote&&h('button',{className:'btn-cms',onClick:()=>api.addToQuote(item)},api.data.products?.quoteButtonText||'Add to quote')), h('div',{className:'share-row'}, shareLinks(location.href,item.title).map(s=>h('a',{key:s.label,href:s.url,target:'_blank',rel:'noopener'},s.label)))))); }
     function Container({api,children,className=''}){ const grid=api.data.settings.theme.grid || 'container'; return h('div',{className:cls(grid,className)},children); }
@@ -1510,10 +1510,6 @@
       );
     }
 
-    function isPlaceholderSocial(social){
-      return /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/?(?:[?#].*)?$/i.test(String(social?.url||'').trim());
-    }
-
     function contactTargets(contact){
       const phone=String(contact?.details?.phone||'').trim();
       const digits=phone.replace(/\D/g,'');
@@ -1582,7 +1578,7 @@
     function Contact({api,home}){
       const d=api.data.contact||{}, E=api.Editable;
       const info=[['phone','Phone','bi bi-telephone'],['email','Email','bi bi-envelope'],['hours','Hours','bi bi-clock']];
-      const socials=(d.social||api.data.footer?.social||[]).filter(s=>s&&s.url&&!isPlaceholderSocial(s)); const locations=d.locations||[];
+      const locations=d.locations||[];
       const locationCards=locations.length?h('div',{className:'contact-locations'},locations.map((loc,i)=>h('div',{className:'contact-location-card',key:i},
         h('span',{'aria-hidden':'true'},icon(loc.icon||'bi bi-geo-alt-fill')),
         h('div',null,h(E,{path:`contact.locations.${i}.region`,tag:'strong'}),h(E,{path:`contact.locations.${i}.city`,tag:'b'}),h(E,{path:`contact.locations.${i}.text`,tag:'small'}))
@@ -1593,13 +1589,12 @@
         const value=h(E,{path:`contact.details.${k}`});
         return h('div',{key:k,className:'contact-detail-row'},h('span',{className:'contact-detail-icon','aria-hidden':'true'},icon(ico)),h('p',null,h('strong',null,api.t(label)+': '),href&&!api.admin?h('a',{href,onClick:()=>trackContact(api.data,k)},value):value));
       }));
-      const socialRow=socials.length?h('div',{className:'contact-socials','aria-label':api.t('Social media')},...socials.map((social,i)=>{const label=api.t(social.label||'Social media'),external=social.url&&social.url!=='#';return h('a',{key:i,href:social.url,className:'contact-social-link',target:external?'_blank':undefined,rel:external?'noopener noreferrer':undefined,'aria-label':label,title:label},icon(social.icon||'bi bi-link-45deg'));})):null;
       const actions=h('div',{className:'contact-actions'},
         h('button',{className:'btn-cms contact-form-btn',onClick:()=>api.setModal({type:'form'})},api.localizedValue('contact.formButtonText')||api.t('Open contact form')),
         targets.whatsapp&&h('a',{className:'btn-ghost',href:targets.whatsapp,target:'_blank',rel:'noopener noreferrer',onClick:()=>trackContact(api.data,'whatsapp')},'WhatsApp'),
         h('button',{className:'btn-ghost business-card-btn',onClick:()=>api.setModal({type:'business-card'})},icon('bi bi-person-vcard'),api.t('Business Card'))
       );
-      const box=h('div',{className:'contact-box'},locationCards,details,actions,socialRow);
+      const box=h('div',{className:'contact-box'},locationCards,details,actions,h(SocialLinks,{api,area:'contact'}));
       const map=h(DeliveryMap,{locations});
       const heading=home&&api.data.homeOverview?.contact?h('div',{className:'section-title'},h(E,{path:'contact.preheader',tag:'div',className:'eyebrow'}),h(E,{path:'homeOverview.contact.title',tag:'h2'}),h(E,{path:'homeOverview.contact.subtitle',tag:'p'})):h(SectionTitle,{api,base:'contact'});
       return h('section',{id:'contact',className:'section'},h(Container,{api},heading,h('div',{className:'row g-4 contact-layout'},h('div',{className:'col-lg-8'},h('div',{className:'delivery-map-shell'},map)),h('div',{className:'col-lg-4'},box))));
@@ -1639,13 +1634,7 @@
               h('div',{className:'footer-apps-label'},api.t('Install our app')),
               h('div',{className:'footer-app-badges'},installBadge('android'),installBadge('apple'))
             ),
-            h('div',{className:'footer-socials','aria-label':api.t('Social media')},
-              (d.social||[]).filter(s=>!isPlaceholderSocial(s)).map((s,i)=>{
-                const label=api.t(translate(api,s,'label')||'Social media');
-                const safeUrl=/^https:\/\/[^\s]+$/i.test(String(s.url||''))?s.url:'#';
-                return h('a',{key:i,href:safeUrl,target:safeUrl==='#'?undefined:'_blank',rel:safeUrl==='#'?undefined:'noopener noreferrer',className:cls('footer-social-link',s.iconImage&&'footer-social-image-link'),'aria-label':label,title:label},s.iconImage?h('img',{src:mediaUrl(s.iconImage),alt:'',loading:'lazy',decoding:'async',fetchPriority:'low',width:23,height:23}):icon(s.icon));
-              })
-            )
+            h(SocialLinks,{api,area:'footer'})
           )
         )
       );

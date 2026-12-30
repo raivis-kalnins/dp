@@ -78,12 +78,31 @@ state[0] = true;
 render().children[0].children[0].props.onClick();
 assert.equal(modal.service, 'Agency & White-label Partnership');
 
-const socialStart = source.indexOf('    function isPlaceholderSocial(');
-vm.runInNewContext(source.slice(socialStart, start) + '\nthis.placeholder = isPlaceholderSocial;', context);
-assert.equal(context.placeholder({url: 'https://x.com/'}), true);
-assert.equal(context.placeholder({url: 'https://twitter.com?ref=site'}), true);
-assert.equal(context.placeholder({url: 'https://x.com/company'}), false);
-assert.equal(context.placeholder({url: 'https://example.com/'}), false);
+const window = {};
+vm.runInNewContext(fs.readFileSync('assets/js/dp-home-components.js','utf8'), {window});
+const {SocialLinks} = window.DigitalPulseHome({...context, translate: (api, item, key) => item[key]});
+const socialApi = {
+  t: api.t,
+  data: {
+    contact: {social: [{url: 'https://example.com/old'}]},
+    footer: {social: [
+      {url: 'https://x.com/'},
+      {url: 'https://twitter.com?ref=site'},
+      {url: 'https://x.com/company', label: 'X', icon: 'bi bi-twitter-x'},
+      {url: 'https://example.com/', label: 'Clutch', iconImage: '/clutch.svg'}
+    ]}
+  }
+};
+for (const area of ['contact', 'footer']) {
+  const row = SocialLinks({api: socialApi, area});
+  assert.equal(row.props.className, area + '-socials');
+  assert.deepEqual(row.children.map(link => link.props.href), ['https://x.com/company','https://example.com/']);
+  assert.equal(row.children[0].children[0], 'bi bi-twitter-x');
+  assert.equal(row.children[1].props['aria-label'], 'Clutch');
+  assert.equal(row.children[1].children[0].props.src, '/clutch.svg');
+}
+socialApi.data.footer.social = [];
+assert.equal(SocialLinks({api: socialApi, area: 'contact'}), null);
 
 const formStart = source.indexOf('    function FormModal(');
 const formEnd = source.indexOf('    function InstallModal(', formStart);

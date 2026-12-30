@@ -1,6 +1,27 @@
-window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroParticles}) => {
+window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroParticles,translate}) => {
+    function SocialLinks({api,area}){
+      const profiles=api.data.footer?.social??api.data.contact?.social??[];
+      const links=profiles.filter(profile=>{
+        const url=profile?.url;
+        return /^https:\/\/[^\s]+$/i.test(url)&&!/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/?(?:[?#].*)?$/i.test(url);
+      });
+      if(!links.length)return null;
+      return h('div',{className:area+'-socials',role:'group','aria-label':api.t('Social media')},
+        links.map(profile=>{
+          const label=translate(api,profile,'label')||api.t('Social media');
+          const className=area+'-social-link'+(profile.iconImage?' '+area+'-social-image-link':'');
+          return h('a',{key:profile.url,href:profile.url,className,target:'_blank',rel:'noopener noreferrer','aria-label':label,title:label},
+            profile.iconImage
+              ?h('img',{src:mediaUrl(profile.iconImage),alt:'',loading:'lazy',decoding:'async',fetchPriority:'low',width:25,height:25})
+              :icon(profile.icon||'bi bi-link-45deg')
+          );
+        })
+      );
+    }
+
     function PreviewHero({api}){
       const [active,setActive]=useState(0);
+      const [progressCycle,setProgressCycle]=useState(0);
       const [paused,setPaused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const [hovered,setHovered]=useState(false);
       const [focused,setFocused]=useState(false);
@@ -37,9 +58,10 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
       },[]);
       useEffect(()=>{
         if(paused||hovered||focused||touching||!visible)return;
-        const timer=window.setInterval(()=>setActive(i=>(i+1)%slides.length),9000);
-        return()=>window.clearInterval(timer);
-      },[paused,hovered,focused,touching,visible,slides.length]);
+        setProgressCycle(cycle=>cycle+1);
+        const timer=window.setTimeout(()=>setActive(i=>(i+1)%slides.length),9000);
+        return()=>window.clearTimeout(timer);
+      },[active,paused,hovered,focused,touching,visible,slides.length]);
       useEffect(()=>{if(active>=slides.length)setActive(0);},[active,slides.length]);
       useEffect(()=>{
         const tabs=tabsRef.current;
@@ -64,6 +86,7 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         setActive(i=>(i+(dx<0?1:-1)+slides.length)%slides.length);
       };
       const slide=slides[active]||slides[0], controls=pauseLabels[api.lang]||pauseLabels.en;
+      const progressPaused=paused||hovered||focused||touching||!visible;
       const title=api.localizedValue(slide.path+'.title')||'';
       const editableSlide=slide.path==='hero.lpcmsSlide'||slide.path==='hero.agencySlide';
       const text=api.localizedValue(slide.path+(slide.path.startsWith('services.')||editableSlide?'.text':'.subtitle'))||'';
@@ -98,6 +121,9 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
             h('div',{className:'dp-preview-tabs',ref:tabsRef},slides.map((item,i)=>h('button',{key:item.path,type:'button','aria-label':api.localizedValue(item.path+'.title'),'aria-pressed':active===i,onClick:()=>setActive(i)},h('span',{className:'dp-preview-number'},String(i+1).padStart(2,'0')),h('span',{className:'dp-preview-tab-label'},tabLabel(item))))),
             h('button',{type:'button',className:'dp-preview-pause','aria-label':paused?controls[1]:controls[0],title:paused?controls[1]:controls[0],onClick:()=>setPaused(v=>!v)},
               h('svg',{viewBox:'0 0 24 24',width:18,height:18,fill:'currentColor','aria-hidden':'true'},paused?h('path',{d:'M8 5v14l11-7z'}):h('path',{d:'M6 5h4v14H6zm8 0h4v14h-4z'})))
+          ),
+          h('div',{className:'dp-preview-progress','aria-hidden':'true'},
+            h('span',{key:progressCycle,className:'dp-preview-progress-fill',style:{animationPlayState:progressPaused?'paused':'running'}})
           )
         )
       );
@@ -113,8 +139,8 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         h('section',{className:'dp-home-section dp-home-work'},h(Container,{api},
           h('div',{className:'dp-home-heading'},h('h2',null,api.localizedValue('gallery.title')),h('a',{href:api.href('#gallery')},api.t('Portfolio'),' ↗')),
           h('div',{className:'dp-home-grid'},
-            h('a',{className:'dp-home-project',href:'https://garsubukete.lv/',target:'_blank',rel:'noopener noreferrer'},h('span',{className:'dp-home-project-media'},h('img',{src:mediaUrl('/assets/img/portfolio/preview-garsu-bukete.webp'),alt:'Garšu buķete',loading:'lazy',decoding:'async',width:896,height:2048})),h('strong',null,'Garšu buķete ↗'),h('span',null,'WooCommerce')),
-            ...chosen.map(i=>{const p=projects[i],isJonis=String(p.title||'').includes('Jonis');return h('button',{type:'button',key:i,className:'dp-home-project',onClick:()=>api.setModal({type:'item',group:'gallery',index:i})},h('span',{className:'dp-home-project-media'},h('img',{src:mediaUrl(isJonis?'/assets/img/portfolio/preview-am-jonis.webp':p.image),alt:api.localizedValue(`gallery.items.${i}.alt`)||p.title||'',loading:'lazy',decoding:'async',width:isJonis?1024:614,height:isJonis?512:429})),h('strong',null,api.localizedValue(`gallery.items.${i}.title`),' ↗'),h('span',null,api.localizedValue(`gallery.items.${i}.kind`)||api.t(p.category||'')));})
+            h('a',{className:'dp-home-project',href:'https://garsubukete.lv/',target:'_blank',rel:'noopener noreferrer'},h('span',{className:'dp-home-project-media'},h('img',{src:mediaUrl('/assets/img/portfolio/preview-garsu-bukete.webp'),alt:'Garšu buķete',loading:'lazy',decoding:'async',width:896,height:2048})),h('strong',null,'Garšu buķete',h('span',{className:'dp-home-project-arrow','aria-hidden':'true'},'↗')),h('span',{className:'dp-home-project-category'},'WooCommerce')),
+            ...chosen.map(i=>{const p=projects[i],isJonis=String(p.title||'').includes('Jonis');return h('button',{type:'button',key:i,className:'dp-home-project'+(isJonis?' dp-home-project-am-jonis':''),onClick:()=>api.setModal({type:'item',group:'gallery',index:i})},h('span',{className:'dp-home-project-media'},h('img',{src:mediaUrl(isJonis?'/assets/img/portfolio/preview-am-jonis.webp':p.image),alt:api.localizedValue(`gallery.items.${i}.alt`)||p.title||'',loading:'lazy',decoding:'async',width:isJonis?1024:614,height:isJonis?512:429})),h('strong',null,api.localizedValue(`gallery.items.${i}.title`),h('span',{className:'dp-home-project-arrow','aria-hidden':'true'},'↗')),h('span',{className:'dp-home-project-category'},api.localizedValue(`gallery.items.${i}.kind`)||api.t(p.category||'')));})
           )
         )),
         data.homeOverview ? h(HomeDetails,{api}) : h(React.Fragment,null,
@@ -199,5 +225,5 @@ window.DigitalPulseHome = ({h,useState,useEffect,Container,mediaUrl,icon,HeroPar
         ))
       );
     }
-    return {PreviewHero,HomeOverview};
+    return {PreviewHero,HomeOverview,SocialLinks};
 };
