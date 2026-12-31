@@ -51,6 +51,7 @@ foreach(['ai-integration-automation','agency-white-label-partnerships'] as $slug
         check(str_contains($html,'<h1>'.cms_e($title).'</h1>'),'Localized heading');
         check(str_contains($html,'"inLanguage":"'.$lang.'"'),'Structured data language');
         check(str_contains($html,'id="dp-service-header-fallback"')&&str_contains($html,'id="dp-service-footer-fallback"'),'Navigation and footer remain available without JavaScript');
+        check(str_contains($html,'href="https://x.com/RaivisKaln89871"'),'X profile is available in the service-page fallback footer');
         check(str_contains($html,'id="dp-service-header-react"')&&str_contains($html,'id="dp-service-footer-react"'),'Shared header and footer mount points');
         check(substr_count($html,'class="dp-seo-section"')===count($services[$slug]['sections']),'Each service section is rendered as a card');
         check(str_contains($html,'class="dp-seo-related-list"'),'Related services list is rendered');

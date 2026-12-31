@@ -704,11 +704,12 @@
   #main-content #contact .contact-locations { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)) !important; }
 }
 #contact .contact-socials {
-  flex-wrap: wrap;
-  gap: min(.55rem, 2%);
+  flex-wrap: nowrap;
+  gap: min(.35rem, 1.4%);
 }
 #contact .contact-social-link {
-  width: clamp(32px, 12.5%, 36px);
+  width: clamp(26px, 10%, 32px);
+  flex: 0 1 32px;
   height: auto;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -722,7 +723,7 @@
   transform: translateY(-1px);
 }
 #contact .contact-social-link:focus-visible { outline: 2px solid #cf481b; outline-offset: 3px; }
-#contact .contact-social-image-link img { display: block; width: 25px; height: 25px; object-fit: contain; }
+#contact .contact-social-image-link img { display: block; width: 20px; height: 20px; object-fit: contain; }
 #main-content #contact .contact-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem !important; }
 #main-content #contact .contact-actions > :is(button, a) {
   display: inline-flex;

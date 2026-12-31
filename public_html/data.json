@@ -7102,7 +7102,7 @@
             "address": "Northampton, England · Riga, Latvia",
             "phone": "+44 7952 641616",
             "email": "hello@digitalpulse.click",
-            "hours": "Mon–Fri · 09:00–18:00 UK time"
+            "hours": "24/7"
         },
         "formButtonText": "Enquire",
         "locations": [
@@ -7142,7 +7142,7 @@
             },
             {
                 "label": "X",
-                "url": "https://x.com/",
+                "url": "https://x.com/RaivisKaln89871",
                 "icon": "bi bi-twitter-x"
             },
             {
@@ -7255,6 +7255,11 @@
                 "label": "TikTok",
                 "url": "https://www.tiktok.com/@raivis.kalnins",
                 "icon": "bi bi-tiktok"
+            },
+            {
+                "label": "X",
+                "url": "https://x.com/RaivisKaln89871",
+                "icon": "bi bi-twitter-x"
             },
             {
                 "label": "LinkedIn",

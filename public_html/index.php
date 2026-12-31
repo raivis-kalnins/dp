@@ -982,7 +982,7 @@ function cms_default_data(): array {
         'address' => 'London, UK',
         'phone' => '+44 00 000 000',
         'email' => 'hello@example.com',
-        'hours' => 'Mon-Fri 09:00-18:00'
+        'hours' => '24/7'
       ],
       'formButtonText' => 'Open contact form'
     ],

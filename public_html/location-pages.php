@@ -163,7 +163,7 @@ function dp_loc_footer(array $cms,array $locale,string $lang): void {
 <footer class="dp-footer"><div class="dp-wrap dp-footer-inner"><div>
 <a href="<?= dp_loc_escape($home) ?>" class="dp-footer-brand">Digital<span>Pulse</span></a>
 <p><?= dp_loc_escape($locale['updated']) ?></p>
-</div><nav aria-label="Footer"><a href="<?= dp_loc_escape(dp_loc_path($cms,$lang)) ?>"><?= dp_loc_escape($locale['locations']) ?></a><a href="<?= dp_loc_escape(dp_loc_home($cms,$lang,'#gallery')) ?>"><?= dp_loc_escape($locale['portfolio']) ?></a><a href="<?= dp_loc_escape(dp_loc_home($cms,$lang,'#contact')) ?>"><?= dp_loc_escape($locale['contact']) ?></a><a href="https://clutch.co/profile/digital-pulse-1" target="_blank" rel="noopener noreferrer">Clutch ↗</a></nav>
+</div><nav aria-label="Footer"><a href="<?= dp_loc_escape(dp_loc_path($cms,$lang)) ?>"><?= dp_loc_escape($locale['locations']) ?></a><a href="<?= dp_loc_escape(dp_loc_home($cms,$lang,'#gallery')) ?>"><?= dp_loc_escape($locale['portfolio']) ?></a><a href="<?= dp_loc_escape(dp_loc_home($cms,$lang,'#contact')) ?>"><?= dp_loc_escape($locale['contact']) ?></a><a href="https://clutch.co/profile/digital-pulse-1" target="_blank" rel="noopener noreferrer">Clutch ↗</a><a href="https://x.com/RaivisKaln89871" target="_blank" rel="noopener noreferrer">X ↗</a></nav>
 <div class="dp-footer-copy">© <?= (int)date('Y') ?> DigitalPulse</div></div></footer>
 </body></html>
 <?php
@@ -172,7 +172,7 @@ function dp_loc_org_graph(array $cms): array {
     $base = rtrim(cms_base_url($cms),'/');
     return ['@type'=>'Organization','@id'=>$base.'/#organization','name'=>'DigitalPulse','url'=>$base.'/','logo'=>['@type'=>'ImageObject','url'=>$base.'/assets/img/digitalpulse-og.png'],
         'description'=>'Custom WordPress plugin development, bespoke web applications, WooCommerce and smart e-commerce solutions.',
-        'sameAs'=>['https://clutch.co/profile/digital-pulse-1','https://github.com/raivis-kalnins']];
+        'sameAs'=>['https://clutch.co/profile/digital-pulse-1','https://github.com/raivis-kalnins','https://x.com/RaivisKaln89871']];
 }
 function dp_loc_breadcrumbs(array $cms,string $lang,string $name,string $canonical): array {
     $base = cms_base_url($cms);
